@@ -241,7 +241,7 @@ jobs:
 
           echo "Available signing identities:"
           security find-identity -v -p codesigning "$KEYCHAIN_PATH"
-          if ! security find-identity -v -p codesigning "$KEYCHAIN_PATH" | grep -q "Apple Distribution"; then
+          if ! grep -q "Apple Distribution" < <(security find-identity -v -p codesigning "$KEYCHAIN_PATH"); then
             echo "::error::IOS_DISTRIBUTION_CERTIFICATE has no 'Apple Distribution' identity. App Store/TestFlight requires an Apple Distribution cert — a macOS 'Developer ID' .p12 will NOT work here." >&2
             exit 1
           fi
