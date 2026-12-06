@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use cssparser::{ParseError, Parser, ParserInput, Token};
+use cssparser::{ParseError, Parser, Token};
 
 use super::fontface::{parse_font_face_block, FontFaceRule};
 use super::model::{Direction, FontStyle, FontWeight, RubyPosition, TextAlign, WritingMode};
@@ -98,8 +98,7 @@ pub(crate) enum FontWeightValue {
 /// `MAX_STYLESHEET_BYTES` (whole sheets drop from the END of the cascade
 /// list when the linked+inline sum exceeds it).
 pub fn parse_sheet(css: &str) -> Stylesheet {
-    let mut input = ParserInput::new(css);
-    let mut parser = Parser::new(&mut input);
+    let mut parser = Parser::new(css);
     let mut sheet = Stylesheet::default();
 
     // One qualified rule at a time: collect the prelude's selector list,
@@ -128,7 +127,7 @@ pub fn parse_sheet(css: &str) -> Stylesheet {
                 Token::Semicolon | Token::CurlyBracketBlock => {
                     if is_font_face && matches!(token, Token::CurlyBracketBlock) {
                         let parsed = parser.parse_nested_block(|block| {
-                            Ok::<_, ParseError<'_, ()>>(parse_font_face_block(block))
+                            Ok::<_, ParseError<()>>(parse_font_face_block(block))
                         });
                         if let Ok(Some(rule)) = parsed {
                             sheet.font_faces.push(rule);
@@ -224,8 +223,7 @@ pub fn cap_sheet_sources<'s, 'a>(css_texts: &'s [&'a str], max_total: usize) -> 
 
 /// Parses a declaration list (an inline `style` attribute body).
 pub(crate) fn parse_declarations(css: &str) -> Vec<Declaration> {
-    let mut input = ParserInput::new(css);
-    let mut parser = Parser::new(&mut input);
+    let mut parser = Parser::new(css);
     parse_declarations_inner(&mut parser).unwrap_or_default()
 }
 
@@ -258,8 +256,8 @@ fn push_part(
 /// The declaration-list parser shared by rule blocks and inline styles.
 /// Infallible by design; the error type exists only to satisfy cssparser.
 fn parse_declarations_inner<'i>(
-    parser: &mut Parser<'i, '_>,
-) -> Result<Vec<Declaration>, ParseError<'i, ()>> {
+    parser: &mut Parser<'i>,
+) -> Result<Vec<Declaration>, ParseError<()>> {
     let mut declarations = Vec::new();
     loop {
         let property = match parser.next() {
@@ -295,7 +293,7 @@ fn parse_declarations_inner<'i>(
 
 /// Consumes tokens up to and including the next top-level `;` (or the
 /// block's end), skipping nested blocks wholesale.
-fn consume_declaration_rest(parser: &mut Parser<'_, '_>) {
+fn consume_declaration_rest(parser: &mut Parser<'_>) {
     while let Ok(token) = parser.next() {
         if matches!(token, Token::Semicolon) {
             break;
@@ -311,7 +309,7 @@ fn consume_declaration_rest(parser: &mut Parser<'_, '_>) {
 /// generics stay `Named` and simply never match). Any other value token
 /// invalidates the declaration, browser-style; `!important` is ignored.
 /// An empty result is `None`.
-fn parse_family_list(parser: &mut Parser<'_, '_>) -> Option<Arc<[FamilyName]>> {
+fn parse_family_list(parser: &mut Parser<'_>) -> Option<Arc<[FamilyName]>> {
     let mut names: Vec<FamilyName> = Vec::new();
     // Unquoted idents accumulated since the last separator.
     let mut words: Vec<String> = Vec::new();

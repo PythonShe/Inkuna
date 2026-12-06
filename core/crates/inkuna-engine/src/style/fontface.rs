@@ -31,7 +31,7 @@ pub struct FontFaceRule {
 
 /// Parses one `@font-face` block's descriptors. `None` when the rule
 /// lacks a family or any url source — nothing could ever match or load.
-pub(super) fn parse_font_face_block(parser: &mut Parser<'_, '_>) -> Option<FontFaceRule> {
+pub(super) fn parse_font_face_block(parser: &mut Parser<'_>) -> Option<FontFaceRule> {
     let mut family: Option<String> = None;
     let mut style = FontStyle::Normal;
     let mut weight = (
@@ -164,7 +164,7 @@ fn parse_hex(digits: &str) -> Option<u32> {
 
 /// Consumes to (and including) the next top-level `;`, skipping nested
 /// blocks wholesale.
-fn consume_rest(parser: &mut Parser<'_, '_>) {
+fn consume_rest(parser: &mut Parser<'_>) {
     while let Ok(token) = parser.next() {
         if matches!(token, Token::Semicolon) {
             break;
@@ -174,7 +174,7 @@ fn consume_rest(parser: &mut Parser<'_, '_>) {
 
 /// The descriptor's single family name: one quoted string, or an ident
 /// sequence joined with spaces. Consumes through the `;`.
-fn parse_family(parser: &mut Parser<'_, '_>) -> Option<String> {
+fn parse_family(parser: &mut Parser<'_>) -> Option<String> {
     let mut words: Vec<String> = Vec::new();
     let mut quoted: Option<String> = None;
     loop {
@@ -198,7 +198,7 @@ fn parse_family(parser: &mut Parser<'_, '_>) -> Option<String> {
 
 /// `normal` / `italic` / `oblique` (any angle folds to italic, like the
 /// property parser). Consumes through the `;`.
-fn parse_style(parser: &mut Parser<'_, '_>) -> Option<FontStyle> {
+fn parse_style(parser: &mut Parser<'_>) -> Option<FontStyle> {
     let mut parsed = None;
     loop {
         match parser.next() {
@@ -219,7 +219,7 @@ fn parse_style(parser: &mut Parser<'_, '_>) -> Option<FontStyle> {
 /// One or two weight values (`400`, `bold`, `300 700`), each a number in
 /// CSS's 1..=1000 or a keyword, yielding an ordered inclusive range.
 /// Consumes through the `;`.
-fn parse_weight(parser: &mut Parser<'_, '_>) -> Option<(u16, u16)> {
+fn parse_weight(parser: &mut Parser<'_>) -> Option<(u16, u16)> {
     let mut values: Vec<u16> = Vec::new();
     let mut poisoned = false;
     loop {
@@ -250,7 +250,7 @@ fn parse_weight(parser: &mut Parser<'_, '_>) -> Option<(u16, u16)> {
 /// The `src` list's urls in author order: `url(...)` tokens (unquoted or
 /// function form), with `local(...)`, `format(...)`, and `tech(...)`
 /// annotations skipped. Consumes through the `;`.
-fn parse_src(parser: &mut Parser<'_, '_>) -> Vec<String> {
+fn parse_src(parser: &mut Parser<'_>) -> Vec<String> {
     let mut sources = Vec::new();
     loop {
         match parser.next() {
@@ -258,7 +258,7 @@ fn parse_src(parser: &mut Parser<'_, '_>) -> Vec<String> {
             Ok(Token::Function(name)) => {
                 let name = name.to_ascii_lowercase();
                 // Every function's block must be consumed to move on.
-                let inner: Result<Option<String>, cssparser::ParseError<'_, ()>> = parser
+                let inner: Result<Option<String>, cssparser::ParseError<()>> = parser
                     .parse_nested_block(|block| {
                         let mut url = None;
                         while let Ok(token) = block.next() {

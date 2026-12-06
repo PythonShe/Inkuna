@@ -525,3 +525,17 @@ fn font_face_unicode_range_parses_and_merges() {
         );
     }
 }
+
+/// cssparser 0.38 caps nested-block descent at 75 levels. Blocks the
+/// engine only skips are consumed by the tokenizer without that limit,
+/// so a pathologically deep rule must cost only itself: the rules after
+/// it still parse.
+#[test]
+fn deeply_nested_blocks_do_not_swallow_later_rules() {
+    let deep = format!("div {}{}", "{ a ".repeat(200), "} ".repeat(200));
+    let sheet = parse_sheet(&format!(
+        "{deep}\np {{ font-style: italic }}\n@font-face {{ font-family: Late; src: url(late.ttf); }}"
+    ));
+    assert_eq!(sheet.rules.len(), 1);
+    assert_eq!(sheet.font_faces().len(), 1);
+}
