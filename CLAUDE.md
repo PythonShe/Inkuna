@@ -10,60 +10,47 @@ CJK-aware search) is a core product goal. License AGPL-3.0. Site `inkuna.app`.
 | `apps/ios/` | UIKit + XcodeGen | iOS shell (`app.inkuna.ios`), min iOS 18 |
 | `apps/android/` | Kotlin + Jetpack Compose | Android shell (`app.inkuna.android`), minSdk 33 |
 | `website/` | Astro (static) + pnpm | Marketing site, Cloudflare Pages |
-| `scripts/` | bash | Core cross-builds, UniFFI bindings, version bumps, icons |
+| `scripts/` | bash | Core cross-builds, UniFFI bindings, version bumps, icons, parity diff |
 
 - Reader boundary: the Rust core owns layout (XHTML parse, style, shaping with
   bundled fonts, line breaking, pagination) and emits per-page glyph-run
   display lists; the shells own drawing (Core Text / `Canvas.drawGlyphs`) and
-  all interaction.
-- Each component has its own `CLAUDE.md`; follow it too. Cross-component
-  changes follow this file, then each affected component's.
+  all interaction. Both shells must render the same pages.
+- Each component has its own `CLAUDE.md` with its commands and rules.
 - `docs/dev/architecture.md` is the architecture decision record; read it
   before structural changes.
+- No component-specific source or config at the repo root.
 
-## Stack policy
+## Policy
 
 - Newest stable everything (Rust, Swift, Kotlin, Gradle, AGP, JDK, SDKs,
-  deps). A dependency that caps another below latest loses (refinery is
-  deferred because it pins rusqlite below current).
-- Designated crates for upcoming needs: `deadpool-sqlite`, `notify`
-  (watch-folder import), `argon2` (if auth lands), `lofty` (if audio lands).
+  deps). A dependency that caps another below latest loses.
 - Reflowable formats (EPUB, MOBI, AZW3, TXT) normalize to EPUB at import;
   fixed-layout (PDF, CBZ/CBR) get dedicated navigators. MOBI/AZW3 are
   DRM-free only; never implement or integrate DRM circumvention.
 
-## Build gotchas
+## Gates
 
-- After any `core/crates/inkuna-ffi` change, regenerate bindings with BOTH
-  `scripts/build-core-ios.sh` and `scripts/build-core-android.sh` before
-  building the shells.
-- Cross-compiles need rustup's stable, not Homebrew's rustc: the scripts pin
-  `RUSTC` to `rustup which --toolchain stable rustc` and wrap
-  `rustup run stable cargo`; do the same (plus `RUSTDOC` for doctests) for
-  any new cross-compiling cargo call, or it fails with E0463. The scripts
-  also set `CARGO_TARGET_DIR=core/target`.
-- Generated, never committed: `apps/ios/Generated/`, `apps/ios/Frameworks/`,
-  `apps/ios/Inkuna.xcodeproj/`, `apps/android/app/src/generated/`,
-  `apps/android/app/src/main/jniLibs/`, `core/target/`.
-- No component-specific source or config at the repo root.
+No CI runs on pushes to `main` (only the website deploy), so the local gates
+in each touched component's `CLAUDE.md` are the only check before commit.
 
-## Release and CI
+- After any `core/crates/inkuna-ffi` change, rerun BOTH
+  `scripts/build-core-ios.sh` and `scripts/build-core-android.sh`, then build
+  both shells.
+- After a layout-engine or page-drawing change, run the cross-device parity
+  recipe in the header of `scripts/parity-compare.sh`.
+- Cross-compiles need rustup's stable, not Homebrew's rustc. The core scripts
+  pin `RUSTC` and wrap `rustup run stable cargo`; any new cross-compiling
+  cargo call must do the same (plus `RUSTDOC` for doctests) or fail with
+  E0463.
 
-- `deploy-website.yml`: builds `website/` and deploys to Cloudflare Pages
-  (project `inkuna`) on `main` pushes touching `website/` and on release
-  publish.
-- `release-ios.yml` / `release-android.yml`: tag-driven (`ios-vX.Y.Z+N` /
-  `android-vX.Y.Z+N`); core tests gate the build; iOS uploads to TestFlight,
-  Android attaches a signed APK to a GitHub release.
-- `release-notes.yml`: reusable Claude-written release notes (override model
-  via `LLM_MODEL` / `LLM_EFFORT` repo variables).
-- Versions live in `core/Cargo.toml`, `apps/ios/project.yml`,
-  `apps/android/app/build.gradle.kts`. Bump only via
+## Release
+
+- Tag-driven: `ios-vX.Y.Z+N` uploads to TestFlight, `android-vX.Y.Z+N`
+  attaches a signed APK to a GitHub release; both run core tests first.
+- Bump versions only via
   `scripts/bump-version.sh <core|ios|android> <major|minor|patch|X.Y.Z> [--tag]`;
-  release workflows fail on tag/file mismatch.
-- CI secrets: `ANDROID_*` (signing; local copies in `~/Documents/Dev/inkuna/`),
-  `APPSTORE_*` / `IOS_*` / `APPLE_TEAM_ID`, `CLOUDFLARE_*`,
-  `ANTHROPIC_API_KEY`. iOS ExportOptions.plist is generated in CI.
+  release workflows fail on a tag/file mismatch.
 
 ## Commit scopes
 
