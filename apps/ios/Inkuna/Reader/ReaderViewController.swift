@@ -167,6 +167,20 @@ final class ReaderViewController: UIViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(appWillEnterForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // hidesBottomBarWhenPushed only covers a bottom tab bar; on iPad the
+        // bar floats at the top and would sit over the page.
+        tabBarController?.setTabBarHidden(true, animated: animated)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if isMovingFromParent {
+            tabBarController?.setTabBarHidden(false, animated: animated)
+        }
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         takeKeyCommandChain()
