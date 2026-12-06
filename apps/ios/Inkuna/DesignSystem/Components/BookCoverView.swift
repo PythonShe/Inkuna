@@ -122,7 +122,10 @@ final class BookCoverView: UIView {
         // Covers are 2:3, so the height is the edge the thumbnail must
         // cover. Bucketed so the few cover sizes in the app share cache
         // entries rather than taking one per pixel width.
-        let scale = (window?.screen ?? UIScreen.main).scale
+        // A tile not yet in a window has no screen and may have no display
+        // trait; decode for the densest display rather than under-sample.
+        let traitScale = traitCollection.displayScale
+        let scale = window?.screen.scale ?? (traitScale > 0 ? traitScale : 3)
         let pixels = max(tileWidth * 1.5 * scale, 1)
         let bucket = Int((pixels / 64).rounded(.up)) * 64
         let key = "\(path)#\(bucket)" as NSString

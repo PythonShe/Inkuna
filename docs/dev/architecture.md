@@ -77,8 +77,8 @@ first-class engine features, not WebView behaviors.
 
 ## Version targets
 
-- iOS: min 18, built with the newest Xcode and SDK (Xcode 27 in CI);
-  Liquid Glass behind `if #available(iOS 26, *)`.
+- iOS: min 26 (Liquid Glass unconditionally), built with the newest Xcode
+  and SDK (Xcode 27 in CI); iOS 27 APIs behind `if #available(iOS 27, *)`.
 - Android: minSdk 33 (per-app language preferences for CJK users, single
   permission model, ~78% coverage), compile/target the newest SDK (37).
 - IDs: `app.inkuna.ios`, `app.inkuna.android` (registered by owner).

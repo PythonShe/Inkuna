@@ -22,7 +22,7 @@ export RUSTC="$(rustup which --toolchain stable rustc)"
 # C dependencies (libwebp) compile against the bare SDK while rustc links
 # for the Rust target's ancient default (iOS 10), and newer libSystem
 # symbols like ___chkstk_darwin fail to resolve at link time.
-export IPHONEOS_DEPLOYMENT_TARGET=18.0
+export IPHONEOS_DEPLOYMENT_TARGET=26.0
 cargo() { rustup run stable cargo "$@"; }
 
 cd "$CORE"

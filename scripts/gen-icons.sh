@@ -13,11 +13,6 @@ MARK="$BRAND/inkuna-mark.svg"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# Legacy iOS app icon (iOS 18-25 fallback; App Store requires no alpha).
-rsvg-convert -w 1024 -h 1024 "$FLAT" -o "$TMP/ios-1024.png"
-magick "$TMP/ios-1024.png" -alpha off \
-  "$ROOT/apps/ios/Inkuna/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
-
 # Play Store listing icon (not shipped in the APK).
 rsvg-convert -w 512 -h 512 "$FLAT" -o "$TMP/play-512.png"
 magick "$TMP/play-512.png" -alpha off "$BRAND/play-store-512.png"

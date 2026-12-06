@@ -32,11 +32,12 @@ xcodebuild -project Inkuna.xcodeproj -scheme Inkuna \
 
 ## Conventions
 
-- Modern APIs at the iOS 18 baseline: `UIContentConfiguration`, diffable data
-  sources for nontrivial lists, `UIButton.Configuration`. Manual layout is
-  fine in performance-critical reader views.
-- Liquid Glass only behind `if #available(iOS 26.0, *)` with a material
-  fallback; never raise the deployment target for it.
+- Modern APIs at the iOS 26 baseline: Liquid Glass, `UITab`,
+  `UIContentConfiguration`, diffable data sources for nontrivial lists,
+  `UIButton.Configuration`. Manual layout is fine in performance-critical
+  reader views.
+- Newer-SDK APIs (iOS 27.x) go behind `if #available` with the iOS 26
+  behavior as the fallback; never raise the deployment target for them.
 - Support Dynamic Type and light/dark appearance.
 - Feel matches Apple Books: interruptible transitions, spring physics,
   haptics.

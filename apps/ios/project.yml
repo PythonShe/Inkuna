@@ -5,7 +5,7 @@ options:
   # (release-ios.yml) or Xcode flags the project for recommended settings.
   xcodeVersion: "27.2"
   deploymentTarget:
-    iOS: "18.0"
+    iOS: "26.0"
   createIntermediateGroups: true
   # Treat Icon Composer .icon packages as single files; without this XcodeGen
   # expands the package contents and Xcode no longer recognizes the icon
@@ -59,8 +59,7 @@ targets:
     platform: iOS
     sources:
       - Inkuna
-      # Liquid Glass icon (iOS 26+); Assets.xcassets carries the flat
-      # fallback for iOS 18-25, where .icon back-deployment is unreliable.
+      # Icon Composer (Liquid Glass) icon; the only app icon source.
       - path: AppIcon.icon
       # The repo-root font set, the single source of truth shared with the
       # Android shell and the core's shaper. A folder reference, not a

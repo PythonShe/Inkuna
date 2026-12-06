@@ -257,7 +257,7 @@ reviews:
     - path: 'apps/ios/**/*.swift'
       instructions: |
         Inkuna iOS shell — UIKit, Swift 6 language mode (strict concurrency),
-        min iOS 18. Enforce:
+        min iOS 26. Enforce:
         - UIKit only. SwiftUI is an owner-level ban, not a preference — flag any
           `import SwiftUI` or SwiftUI type in app code.
         - Programmatic Auto Layout; no storyboards or Interface Builder
@@ -265,12 +265,13 @@ reviews:
         - The shell is thin: all domain logic goes through the Rust core via
           `LibraryStore.shared.library`. Flag any parsing, DB access, or
           progress math reimplemented in Swift.
-        - Never edit generated bindings, and never `import InkunaCore` in app
-          code — `Generated/InkunaCore.swift` compiles into the app target, so
-          those types are already visible.
-        - iOS 26 Liquid Glass adoption must be gated behind
-          `if #available(iOS 26.0, *)` with a fallback. Flag any API use that
-          would force the deployment target above 18.
+        - Never edit generated bindings. They compile into the separate
+          `InkunaCore` framework target, so app files that name core types
+          need `import InkunaCore`.
+        - Liquid Glass and other iOS 26 APIs need no availability check. APIs
+          newer than iOS 26 (iOS 27.x) must be gated behind `if #available`
+          with the iOS 26 behavior as the fallback. Flag any API use that
+          would force the deployment target above 26.
         - Dynamic Type and dark mode are required from the first commit. Flag
           fixed font sizes, hardcoded colors, and any layout that breaks at
           accessibility text sizes.

@@ -37,7 +37,7 @@ core/           Rust workspace
                           paginate -> display lists (CJK + vertical writing)
   crates/inkuna-core/     domain services: library, DB, import, search
   crates/inkuna-ffi/      UniFFI surface -> Swift + Kotlin bindings
-apps/ios/       UIKit shell (min iOS 18, Liquid Glass gated on iOS 26)
+apps/ios/       UIKit shell (min iOS 26, iOS 27 APIs gated)
 apps/android/   Jetpack Compose shell (minSdk 33, targetSdk 37)
 assets/         brand assets (icon sources + Icon Composer layers)
 scripts/        core cross-build, bindings, version bumps, icons, parity diff
