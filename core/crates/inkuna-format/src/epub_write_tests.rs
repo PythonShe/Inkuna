@@ -155,7 +155,10 @@ fn writer_emits_required_epub3_archive_layout_and_resources() {
 
     let file = File::open(&path).unwrap();
     let mut archive = zip::ZipArchive::new(file).unwrap();
-    let names: Vec<String> = archive.file_names().map(str::to_owned).collect();
+    let names: Vec<String> = archive
+        .file_names()
+        .map(|name| name.unwrap().into_owned())
+        .collect();
     assert_eq!(names[0], "mimetype");
     assert!(names.contains(&"META-INF/container.xml".into()));
     assert!(names.contains(&"OEBPS/content.opf".into()));
@@ -172,7 +175,7 @@ fn writer_emits_required_epub3_archive_layout_and_resources() {
         } else {
             zip::CompressionMethod::Deflated
         };
-        assert_eq!(entry.compression(), expected, "{}", entry.name());
+        assert_eq!(entry.compression(), expected, "{}", entry.name().unwrap());
         assert_eq!(entry.last_modified(), Some(zip::DateTime::default()));
     }
 
