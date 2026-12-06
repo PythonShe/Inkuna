@@ -11,7 +11,7 @@ inkuna-format = { path = "../inkuna-format" }
 # The reader layout engine: corpus extraction at import, coordinates
 # through progress/bookmarks, and the session surface re-exported for FFI.
 inkuna-engine = { path = "../inkuna-engine" }
-rusqlite = { version = "0.40", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 chrono = "0.4.45"
 chrono-tz = "0.10"
 thiserror = "2"
