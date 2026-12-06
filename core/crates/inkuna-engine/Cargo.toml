@@ -13,7 +13,7 @@ test_support = ["dep:tempfile", "inkuna-content/test-support"]
 [dependencies]
 blake3 = "1.8"
 cssparser = "0.37"
-icu_segmenter = "2.3"
+icu_segmenter = "2.4"
 inkuna-content = { path = "../inkuna-content" }
 quick-xml = { version = "0.41", features = ["escape-html"] }
 # `read-fonts` is direct only because harfrust re-exports just
@@ -23,8 +23,8 @@ quick-xml = { version = "0.41", features = ["escape-html"] }
 # re-check this pin on every harfrust bump, because a mismatch silently yields
 # two incompatible `FontRef` types (registry parsing vs shaping) with no
 # compile error.
-harfrust = "0.13.1"
-read-fonts = "0.43.2"
+harfrust = "0.13.3"
+read-fonts = "0.43.3"
 thiserror = "2"
 log = "0.4"
 memmap2.workspace = true
@@ -32,7 +32,7 @@ tempfile = { version = "3", optional = true }
 unicode-bidi = "0.3"
 # Pure-Rust WOFF/WOFF2 → sfnt decoding for publisher (EPUB-embedded)
 # fonts; the registry maps only raw sfnt files.
-wuff = "0.2.8"
+wuff = "0.2.10"
 unicode-script = "0.5"
 unicode-linebreak = "0.1.5"
 imagesize = "0.15.0"
