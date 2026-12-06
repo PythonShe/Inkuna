@@ -6,8 +6,22 @@ pub(crate) fn decoded_xml_text(input: &str) -> String {
     filter_xml_chars(&decode_entities(input))
 }
 
+/// Drops chars XML cannot carry and folds CRLF and lone CR to LF. MOBI
+/// markup is routinely CRLF-authored; quick-xml's `escape` writes a CR as
+/// `&#13;`, which bloats the generated EPUB and, unlike a literal line
+/// end, survives XML parsing as a real CR.
 pub(crate) fn filter_xml_chars(input: &str) -> String {
-    input.chars().filter(|ch| is_xml_char(*ch)).collect()
+    let mut out = String::with_capacity(input.len());
+    let mut chars = input.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '\r' if chars.peek() == Some(&'\n') => {}
+            '\r' => out.push('\n'),
+            ch if is_xml_char(ch) => out.push(ch),
+            _ => {}
+        }
+    }
+    out
 }
 
 pub(crate) fn safe_href(value: &str) -> bool {

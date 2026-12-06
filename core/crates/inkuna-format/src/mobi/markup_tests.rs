@@ -124,3 +124,13 @@ fn maps_kf8_semantic_blocks_and_drops_svg_markup_but_keeps_text() {
         )
     );
 }
+
+/// CRLF-authored MOBI text must not reach `escape` with its CRs, which it
+/// would write as `&#13;` into every paragraph of the generated EPUB.
+#[test]
+fn crlf_and_lone_cr_fold_to_lf_before_escaping() {
+    let normalized = normalize("<p>一行目\r\n二行目\r三行目 &amp;\r\n</p>", |_| {
+        None
+    });
+    assert_eq!(normalized.xhtml, "<p>一行目\n二行目\n三行目 &amp;\n</p>");
+}
