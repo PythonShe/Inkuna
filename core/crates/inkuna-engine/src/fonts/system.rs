@@ -15,7 +15,9 @@ use read_fonts::FontRef;
 
 use crate::style::FontStyle;
 
-use super::face::{font_metrics, map_font, post_script_name, wght_range};
+use super::face::{
+    font_metrics, instance_font, map_font, post_script_name, shaping_font, wght_range,
+};
 use super::registry::{FontAxis, FontEntry, LoadedFace};
 
 /// Which reading role a registered system face serves. The fallback
@@ -203,6 +205,8 @@ fn load_one(
         Some(name) => name,
         None => return Err("PostScript name is missing".to_string()),
     };
+    let shaping = shaping_font(&data, collection_index)
+        .ok_or_else(|| "not a shapeable font".to_string())?;
     let abs = std::path::absolute(path)
         .map_err(|e| e.to_string())?
         .to_string_lossy()
@@ -227,6 +231,7 @@ fn load_one(
             ascender,
             descender,
             collection_index,
+            font: instance_font(&shaping, &axes),
             axes,
         });
         registered.push((weight, id));

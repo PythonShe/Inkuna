@@ -5,13 +5,22 @@
 //! the same face and are marked `SidewaysRotated` — their advance is
 //! consumed along the vertical line axis and the shells rotate per run.
 
+use std::cell::RefCell;
+
 use unicode_script::Script;
 
 use super::itemize::Item;
 use super::shape::{RawGlyph, RunOrientation, ShapeContext};
 
-/// One harfrust pass over one slice with one face. Clusters are
-/// explicit global char offsets.
+thread_local! {
+    /// One shaping buffer per thread, reused across calls so the hot
+    /// path does not allocate its input/output storage per shape.
+    static BUFFER: RefCell<harfrust::Buffer> = RefCell::new(harfrust::Buffer::new());
+}
+
+/// One harfrust pass over one slice with one face (the registry's
+/// cached shaping font, already at the face's variation instance).
+/// Clusters are explicit global char offsets.
 pub(super) fn shape_once(
     slice: &str,
     start_char: usize,
@@ -26,73 +35,56 @@ pub(super) fn shape_once(
         RunOrientation::SidewaysRotated
     };
 
-    let loaded = ctx.fonts.face(font_id);
-    let Ok(font) = harfrust::FontRef::from_index(&loaded.data, loaded.collection_index) else {
-        // Impossible past registry load; never drop text silently at
-        // shape time either.
-        return (Vec::new(), orientation);
-    };
-    let mut buf = harfrust::UnicodeBuffer::new();
-    for (k, ch) in slice.chars().enumerate() {
-        buf.add(ch, (start_char + k) as u32);
-    }
+    let shaper = harfrust::ShaperFont::new(&ctx.fonts.face(font_id).font);
     let vertical_features = [
         harfrust::Feature::new(harfrust::Tag::new(b"vert"), 1, ..),
         harfrust::Feature::new(harfrust::Tag::new(b"vrt2"), 1, ..),
     ];
-    let features: &[harfrust::Feature] = if upright {
-        buf.set_direction(harfrust::Direction::TopToBottom);
-        &vertical_features
-    } else {
+    let (direction, features): (_, &[harfrust::Feature]) = if upright {
+        (harfrust::Direction::TopToBottom, &vertical_features)
+    } else if item.bidi_level % 2 == 1 {
         // Sideways-rotated runs shape HORIZONTALLY with the same face.
-        buf.set_direction(if item.bidi_level % 2 == 1 {
-            harfrust::Direction::RightToLeft
-        } else {
-            harfrust::Direction::LeftToRight
-        });
-        &[]
+        (harfrust::Direction::RightToLeft, &[])
+    } else {
+        (harfrust::Direction::LeftToRight, &[])
     };
-    if let Some(script) = rb_script(item.script) {
-        buf.set_script(script);
-    }
-    if let Some(lang) = ctx.lang.and_then(|l| l.parse::<harfrust::Language>().ok()) {
-        buf.set_language(lang);
-    }
-    // Weight-instance faces carry `wght` coordinates; shaping must
-    // apply them or advances would come from the default instance.
-    let variations: Vec<harfrust::Variation> = loaded
-        .axes
-        .iter()
-        .filter_map(|axis| {
-            let tag: [u8; 4] = axis.tag.as_bytes().try_into().ok()?;
-            Some(harfrust::Variation {
-                tag: harfrust::Tag::new(&tag),
-                value: axis.value as f32,
+    let language = ctx.lang.and_then(|l| l.parse::<harfrust::Language>().ok());
+
+    BUFFER.with_borrow_mut(|buf| {
+        // `reset`, not `clear`: no state from the previous shape may
+        // leak into this one (determinism); the allocation is kept.
+        buf.reset();
+        for (k, ch) in slice.chars().enumerate() {
+            buf.push(u32::from(ch), (start_char + k) as u32);
+        }
+        buf.set_direction(direction);
+        buf.set_script(rb_script(item.script));
+        buf.set_language(language);
+        if let Err(e) = harfrust::shape(
+            &shaper,
+            buf,
+            harfrust::ShapeOptions::new().features(features),
+        ) {
+            // Unreachable with a set direction and no supplied plan;
+            // an empty result keeps the caller's no-glyph path.
+            log::warn!("harfrust shaping failed for font {font_id}: {e}");
+            return (Vec::new(), orientation);
+        }
+        let raw = buf
+            .glyph_infos()
+            .iter()
+            .zip(buf.glyph_positions())
+            .map(|(info, pos)| RawGlyph {
+                glyph_id: info.glyph_id,
+                cluster: info.cluster,
+                x_advance: pos.x_advance,
+                y_advance: pos.y_advance,
+                x_offset: pos.x_offset,
+                y_offset: pos.y_offset,
             })
-        })
-        .collect();
-    let instance = (!variations.is_empty())
-        .then(|| harfrust::ShaperInstance::from_variations(&font, &variations));
-    let shaper_data = harfrust::ShaperData::new(&font);
-    let out = shaper_data
-        .shaper(&font)
-        .instance(instance.as_ref())
-        .build()
-        .shape(buf, harfrust::ShapeOptions::new().features(features));
-    let raw = out
-        .glyph_infos()
-        .iter()
-        .zip(out.glyph_positions())
-        .map(|(info, pos)| RawGlyph {
-            glyph_id: info.glyph_id,
-            cluster: info.cluster,
-            x_advance: pos.x_advance,
-            y_advance: pos.y_advance,
-            x_offset: pos.x_offset,
-            y_offset: pos.y_offset,
-        })
-        .collect();
-    (raw, orientation)
+            .collect();
+        (raw, orientation)
+    })
 }
 
 /// Whether an item stays upright in vertical writing: the CJK scripts,

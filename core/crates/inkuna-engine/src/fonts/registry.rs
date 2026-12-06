@@ -64,6 +64,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use harfrust::Font;
 use memmap2::Mmap;
 use read_fonts::FontRef;
 
@@ -71,7 +72,9 @@ use crate::error::EngineError;
 use crate::settings::FontFamily;
 use crate::style::{FamilyName, FontStyle, FontWeight};
 
-use super::face::{font_metrics, map_font, missing, post_script_name, wght_range};
+use super::face::{
+    font_metrics, instance_font, map_font, missing, post_script_name, shaping_font, wght_range,
+};
 use super::publisher::{load_publisher_faces, PublisherFaceSpec, PublisherFamilies};
 use super::system::{load_system_faces, FaceSlots, SystemFontFace, SystemFontWarning};
 
@@ -129,11 +132,9 @@ pub struct ReadingChain {
     pub serif: bool,
 }
 
-/// A parsed, memory-mapped face. harfrust's `FontRef` borrows the
-/// mapped bytes, so shaping call sites rebuild it from `data` +
-/// `collection_index` per shape (cheap; revisit with `self_cell` only
-/// if profiling demands).
-#[derive(Debug, Clone)]
+/// A parsed, memory-mapped face. Cloning is cheap: the map and the
+/// shaping font are both shared.
+#[derive(Clone)]
 pub struct LoadedFace {
     pub data: Arc<Mmap>,
     pub upem: u16,
@@ -143,6 +144,12 @@ pub struct LoadedFace {
     /// The variation coordinates shaping applies (mirrors the entry's
     /// `axes`). Empty for manifest faces; `[wght]` for instance ids.
     pub axes: Vec<FontAxis>,
+    /// The shaping font, built once at load over `data` +
+    /// `collection_index` and already placed at `axes`. harfrust parses
+    /// a face's lookups on its first shape and caches them on the font;
+    /// weight instances are derived from their base face's font, so all
+    /// ids over one face share one cache. Never rebuild it per shape.
+    pub font: Font,
 }
 
 /// The manifest row: file name and index into a collection (0 for
@@ -288,6 +295,8 @@ impl FontRegistry {
             let post_script_name = post_script_name(&font)
                 .map_err(|e| missing(spec.file, &e))?
                 .ok_or_else(|| missing(spec.file, &"PostScript name is missing"))?;
+            let shaping = shaping_font(&data, spec.collection_index)
+                .ok_or_else(|| missing(spec.file, &"not a shapeable font"))?;
             let abs = std::path::absolute(&path)
                 .map_err(|e| missing(spec.file, &e))?
                 .to_string_lossy()
@@ -306,6 +315,7 @@ impl FontRegistry {
                 descender,
                 collection_index: spec.collection_index,
                 axes: Vec::new(),
+                font: shaping,
             });
         }
 
@@ -348,6 +358,7 @@ impl FontRegistry {
                     ascender: base_face.ascender,
                     descender: base_face.descender,
                     collection_index: 0,
+                    font: instance_font(&base_face.font, &axes),
                     axes,
                 });
             }

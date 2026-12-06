@@ -4,7 +4,10 @@
 
 use std::fs::File;
 use std::path::Path;
+use std::sync::Arc;
 
+use harfrust::font::Variation;
+use harfrust::Font;
 use memmap2::Mmap;
 use read_fonts::tables::os2::SelectionFlags;
 use read_fonts::types::{NameId, Tag};
@@ -12,7 +15,35 @@ use read_fonts::{FontRef, TableProvider};
 
 use crate::error::EngineError;
 
+use super::registry::{FontAxis, LoadedFace};
+
 pub(super) const WGHT: Tag = Tag::new(b"wght");
+
+/// The owned shaping font for face `collection_index` of a mapped
+/// file. The blob shares the map (an `Arc` clone, no byte copy), and
+/// harfrust caches the parsed layout tables on the font the first time
+/// it shapes, so build ONE per face at load and clone it (cheap, shared
+/// cache) rather than rebuilding per shape call. `None` when the bytes
+/// hold no font at that index.
+pub(super) fn shaping_font(data: &Arc<Mmap>, collection_index: u32) -> Option<Font> {
+    let blob: Arc<dyn AsRef<[u8]> + Send + Sync> = Arc::clone(data) as _;
+    Font::new(blob, collection_index)
+}
+
+/// `base` placed at a face's variation coordinates. Derived instances
+/// share `base`'s parsed tables and layout cache; empty `axes` (static
+/// faces, default instances) is `base` itself.
+pub(super) fn instance_font(base: &Font, axes: &[FontAxis]) -> Font {
+    if axes.is_empty() {
+        return base.clone();
+    }
+    base.instance_builder()
+        .variations(axes.iter().filter_map(|axis| {
+            let tag: [u8; 4] = axis.tag.as_bytes().try_into().ok()?;
+            Some(Variation::new(harfrust::Tag::new(&tag), axis.value as f32))
+        }))
+        .build()
+}
 
 pub(super) fn map_font(path: &Path, name: &str) -> Result<Mmap, EngineError> {
     let file = File::open(path).map_err(|e| missing(name, &e))?;
@@ -125,5 +156,19 @@ pub(super) fn wght_range(font: &FontRef<'_>) -> Option<(f64, f64)> {
 pub(super) fn missing(file: &str, cause: &dyn std::fmt::Display) -> EngineError {
     EngineError::UnsupportedContent {
         detail: format!("font missing: {file} ({cause})"),
+    }
+}
+
+impl std::fmt::Debug for LoadedFace {
+    // Hand-written: `Font` has no `Debug`, and it is fully determined
+    // by the other fields anyway.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LoadedFace")
+            .field("upem", &self.upem)
+            .field("ascender", &self.ascender)
+            .field("descender", &self.descender)
+            .field("collection_index", &self.collection_index)
+            .field("axes", &self.axes)
+            .finish_non_exhaustive()
     }
 }

@@ -17,14 +17,17 @@ icu_segmenter = "2.4"
 inkuna-content = { path = "../inkuna-content" }
 quick-xml = { version = "0.41", features = ["escape-html"] }
 # `read-fonts` is direct only because harfrust re-exports just
-# `{types::{GlyphId, Tag}, FontRef}` — not `TableProvider`, `ReadError`, or
-# `tables::os2::SelectionFlags`, which fonts/registry.rs needs. Its version
-# MUST stay in lockstep with the read-fonts version harfrust itself requires;
-# re-check this pin on every harfrust bump, because a mismatch silently yields
-# two incompatible `FontRef` types (registry parsing vs shaping) with no
-# compile error.
-harfrust = "0.13.3"
-read-fonts = "0.43.3"
+# `types::{GlyphId, Tag}` and `model` (as `harfrust::font`, the owned `Font`)
+# — not `FontRef`, `TableProvider`, `ReadError`, or
+# `tables::os2::SelectionFlags`, which the fonts/ metadata parsing needs.
+# Shaping fonts are built through `harfrust::Font` only. Its version MUST
+# stay in lockstep with the read-fonts version harfrust itself requires
+# (`cargo tree -i read-fonts` shows exactly one version); re-check this pin on
+# every harfrust bump, because a mismatch compiles silently into two
+# read-fonts copies whose parsers can disagree about the same face bytes
+# (registry metrics and identity vs shaping).
+harfrust = "0.16.2"
+read-fonts = "0.47.0"
 thiserror = "2"
 log = "0.4"
 memmap2.workspace = true
