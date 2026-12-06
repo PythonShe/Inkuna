@@ -1,7 +1,8 @@
 import Foundation
+import InkunaCore
 
 /// Bridges engine-thread layout notifications onto the UIKit main actor.
-final class ReaderLayoutRelay: LayoutListener, @unchecked Sendable {
+nonisolated final class ReaderLayoutRelay: LayoutListener, @unchecked Sendable {
     private let firstPageReady: @Sendable (UInt64, UInt32) -> Void
     private let chapterReady: @Sendable (UInt64, UInt32, UInt32) -> Void
     private let chapterFailed: @Sendable (UInt64, UInt32) -> Void

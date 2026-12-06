@@ -1,3 +1,4 @@
+import InkunaCore
 import UIKit
 
 /// Turns a finished import into something the reader can act on.

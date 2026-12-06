@@ -1,3 +1,4 @@
+import InkunaCore
 import UIKit
 
 /// A standing book on a horizontal shelf: cover with title and author

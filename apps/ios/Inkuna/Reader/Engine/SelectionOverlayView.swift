@@ -1,3 +1,4 @@
+import InkunaCore
 import UIKit
 
 /// Draws core-provided selection geometry and routes only handle touches.

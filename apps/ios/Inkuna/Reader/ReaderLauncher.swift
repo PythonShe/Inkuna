@@ -1,3 +1,4 @@
+import InkunaCore
 import UIKit
 
 /// Opens the reader on a publication from the core library.

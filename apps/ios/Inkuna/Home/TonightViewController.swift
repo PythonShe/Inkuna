@@ -1,3 +1,4 @@
+import InkunaCore
 import UIKit
 
 // The UniFFI bindings are compiled into this target. Progress comes from the
@@ -32,9 +33,9 @@ final class TonightViewController: ScrollScreenViewController {
     /// The in-flight reload, cancelled by its successor.
     private var reloadTask: Task<Void, Never>?
 
-    nonisolated(unsafe) private var libraryDidChangeObserver: NSObjectProtocol?
+    private var libraryDidChangeObserver: NSObjectProtocol?
 
-    deinit {
+    isolated deinit {
         if let libraryDidChangeObserver {
             NotificationCenter.default.removeObserver(libraryDidChangeObserver)
         }

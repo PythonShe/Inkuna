@@ -1,3 +1,4 @@
+import InkunaCore
 import UIKit
 
 /// The Library tab: search, the Reading/Finished/Wishlist segments, and
@@ -33,12 +34,12 @@ final class LibraryViewController: UIViewController {
         }
     }
 
-    private enum Section: Int, CaseIterable {
+    private nonisolated enum Section: Int, CaseIterable {
         case header
         case books
     }
 
-    private enum Item: Hashable {
+    private nonisolated enum Item: Hashable {
         case header
         case book(String)
         case emptyShelf(String)
@@ -81,12 +82,9 @@ final class LibraryViewController: UIViewController {
     /// The in-flight fetch. Held so a fast typist's keystrokes cancel their
     /// predecessors instead of racing each other onto the list.
     private var reloadTask: Task<Void, Never>?
-    /// `nonisolated(unsafe)` so the nonisolated `deinit` can unregister it.
-    /// Only ever touched on the main actor: assigned in `viewDidLoad`, read
-    /// once at deinit, when no other reference to this screen survives.
-    nonisolated(unsafe) private var libraryDidChangeObserver: NSObjectProtocol?
+    private var libraryDidChangeObserver: NSObjectProtocol?
 
-    deinit {
+    isolated deinit {
         if let libraryDidChangeObserver {
             NotificationCenter.default.removeObserver(libraryDidChangeObserver)
         }

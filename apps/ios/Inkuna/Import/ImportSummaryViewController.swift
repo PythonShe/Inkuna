@@ -1,3 +1,4 @@
+import InkunaCore
 import UIKit
 
 /// The sheet shown when an import has something to say beyond "done":
@@ -8,7 +9,7 @@ import UIKit
 /// not — and no row truncates, because a title the reader cannot finish
 /// reading is not an explanation.
 final class ImportSummaryViewController: UIViewController {
-    private enum Section {
+    private nonisolated enum Section {
         case main
     }
 

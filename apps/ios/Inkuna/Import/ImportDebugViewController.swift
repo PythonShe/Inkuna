@@ -1,4 +1,5 @@
 #if DEBUG
+import InkunaCore
 import UIKit
 
 /// Deep-launch route for the import harness:
@@ -45,12 +46,9 @@ final class ImportDebugViewController: ScrollScreenViewController {
 
     private let listStack = UIStackView()
     private var emptyState: EmptyLibraryView?
-    // `nonisolated(unsafe)`: deinit must remove the observer, and a
-    // main-actor view controller's deinit is nonisolated in Swift 6. The
-    // token is written once on the main actor and read once at deinit.
-    private nonisolated(unsafe) var libraryObserver: NSObjectProtocol?
+    private var libraryObserver: NSObjectProtocol?
 
-    deinit {
+    isolated deinit {
         if let libraryObserver {
             NotificationCenter.default.removeObserver(libraryObserver)
         }

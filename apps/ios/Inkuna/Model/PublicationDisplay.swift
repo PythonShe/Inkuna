@@ -1,4 +1,5 @@
 import Foundation
+import InkunaCore
 
 extension Publication {
     /// The author line every screen shows: the core's authors joined, or the

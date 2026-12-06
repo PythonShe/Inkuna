@@ -1,3 +1,4 @@
+import InkunaCore
 import os
 import UIKit
 
@@ -40,11 +41,9 @@ final class BookDetailViewController: UIViewController {
     private let logger = Logger(subsystem: "app.inkuna.ios", category: "detail")
 
     /// The in-flight refresh, cancelled by its successor.
-    /// `nonisolated(unsafe)` so the nonisolated `deinit` can cancel it; only
-    /// ever touched on the main actor.
-    nonisolated(unsafe) private var refreshTask: Task<Void, Never>?
+    private var refreshTask: Task<Void, Never>?
 
-    deinit {
+    isolated deinit {
         refreshTask?.cancel()
     }
 

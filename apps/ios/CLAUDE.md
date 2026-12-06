@@ -4,8 +4,8 @@
 |---|---|---|
 | UI | UIKit, programmatic layout | no storyboards or Interface Builder artifacts |
 | Project | XcodeGen | `project.yml` is the source of truth; `Inkuna.xcodeproj` is generated |
-| Language | Swift 6 language mode (strict concurrency) | latest Xcode/SDK |
-| Core | `InkunaCore.xcframework` + `Generated/InkunaCore.swift` | built by `../../scripts/build-core-ios.sh`; core methods are `async` |
+| Language | Swift 6 language mode (strict concurrency) | latest Xcode/SDK; app target defaults to `MainActor` isolation with approachable concurrency |
+| Core | `InkunaCore` static framework target: `Generated/InkunaCore.swift` over `InkunaCore.xcframework` | built by `../../scripts/build-core-ios.sh`; core methods are `async` |
 | Rendering | `Reader/Engine/PageView.swift` | draws core display-list glyph runs via `CTFontDrawGlyphs` |
 
 ```bash
@@ -20,8 +20,13 @@ xcodebuild -project Inkuna.xcodeproj -scheme Inkuna \
 - Thin shell: all domain logic goes through the Rust core
   (`try await LibraryStore.shared.library()`, a `Bookshelf`). Never duplicate
   parsing, DB access, or progress math in Swift.
-- The generated bindings are compiled into the app target: do not
-  `import InkunaCore`; the types are directly visible.
+- The generated bindings live in their own `InkunaCore` module so they keep
+  Swift's nonisolated default (core records stay usable off the main
+  actor). Every file that names a core type needs `import InkunaCore`.
+- App code is `@MainActor` unless marked otherwise. Mark pure data and
+  helpers that run off-main `nonisolated` (types, extensions, diffable
+  identifiers); use `isolated deinit` rather than `nonisolated(unsafe)`
+  state for teardown.
 - One feature folder per area under `Inkuna/` (`Library/`, `Reader/`,
   `Settings/`, ...), one primary view controller per screen.
 

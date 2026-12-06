@@ -1,3 +1,4 @@
+import InkunaCore
 import UIKit
 
 /// Shared scaffold for the tab screens: a vertical content stack in a

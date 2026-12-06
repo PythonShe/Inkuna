@@ -1,4 +1,5 @@
 import CoreText
+import InkunaCore
 import UIKit
 
 /// Resolves the platform reading faces — New York for `system-serif`,
@@ -8,7 +9,7 @@ import UIKit
 /// Discovery is best-effort by design: a face whose file cannot be
 /// resolved or read is silently skipped, and the engine substitutes the
 /// bundled Noto for that role at selection time. Nothing here throws.
-enum SystemReadingFonts {
+nonisolated enum SystemReadingFonts {
     /// The regular/bold × upright/italic grid for both roles, deduplicated.
     /// Both weights of a variable face resolve to the same file; the core
     /// instances weights from the `wght` axis itself, so one entry per

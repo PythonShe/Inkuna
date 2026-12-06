@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import InkunaCore
 
 /// Scriptable cross-shell layout-digest harness. The manifest carries every
 /// layout value so this runner cannot accidentally become a second settings
@@ -377,7 +378,7 @@ private actor ParityCompletion {
     }
 }
 
-private final class ParityLayoutListener: LayoutListener, @unchecked Sendable {
+private nonisolated final class ParityLayoutListener: LayoutListener, @unchecked Sendable {
     private let completion: ParityCompletion
 
     init(completion: ParityCompletion) {

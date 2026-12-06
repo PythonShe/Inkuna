@@ -1,3 +1,4 @@
+import InkunaCore
 import UIKit
 
 /// In-reader contents: a native detent sheet with the book header and the

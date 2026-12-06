@@ -1,3 +1,4 @@
+import InkunaCore
 import UIKit
 
 /// In-book search: a floating glass panel over the page. Typing runs the

@@ -53,9 +53,8 @@ final class BookCoverView: UIView {
     /// decode is sized to the tile, and every screen sizes it differently.
     private let coverPath: String?
 
-    /// The in-flight decode. `nonisolated(unsafe)` so the nonisolated
-    /// `deinit` can cancel it; only ever touched on the main actor.
-    nonisolated(unsafe) private var coverTask: Task<Void, Never>?
+    /// The in-flight decode.
+    private var coverTask: Task<Void, Never>?
 
     /// The cover art on top of the generated cover, once it has decoded.
     private var artView: UIImageView?
@@ -111,7 +110,7 @@ final class BookCoverView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    deinit {
+    isolated deinit {
         coverTask?.cancel()
     }
 

@@ -1,3 +1,4 @@
+import InkunaCore
 import UIKit
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {

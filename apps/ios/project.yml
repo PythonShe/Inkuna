@@ -18,6 +18,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     # Xcode 27.2 project-template defaults, which XcodeGen does not emit.
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
     SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
@@ -30,6 +31,29 @@ settings:
     MARKETING_VERSION: "0.11.0"
     CURRENT_PROJECT_VERSION: "26091901"
 targets:
+  # The UniFFI Swift bindings, in their own module so they keep Swift's
+  # nonisolated default: under the app's MainActor default isolation every
+  # generated record and conformance would become main-actor-only, which
+  # breaks off-main work with core types. uniffi has no option to emit
+  # explicitly nonisolated code.
+  InkunaCore:
+    type: framework.static
+    platform: iOS
+    sources:
+      - path: Generated
+        optional: true
+    dependencies:
+      - framework: Frameworks/InkunaCore.xcframework
+        embed: false
+        link: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.inkuna.ios.core
+        GENERATE_INFOPLIST_FILE: true
+        SKIP_INSTALL: true
+        # Generated async calls keep running off the caller's actor, so
+        # lifting large results (display lists, search hits) stays off main.
+        SWIFT_APPROACHABLE_CONCURRENCY: NO
   Inkuna:
     type: application
     platform: iOS
@@ -38,8 +62,6 @@ targets:
       # Liquid Glass icon (iOS 26+); Assets.xcassets carries the flat
       # fallback for iOS 18-25, where .icon back-deployment is unreliable.
       - path: AppIcon.icon
-      - path: Generated
-        optional: true
       # The repo-root font set, the single source of truth shared with the
       # Android shell and the core's shaper. A folder reference, not a
       # group: the bundle then holds a real `fonts/` directory that the
@@ -50,12 +72,16 @@ targets:
         type: folder
         buildPhase: resources
     dependencies:
+      - target: InkunaCore
+      # The Rust staticlib links into the app binary; InkunaCore is a
+      # static framework, so it only borrows the FFI module for compiling.
       - framework: Frameworks/InkunaCore.xcframework
         embed: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.inkuna.ios
         # Xcode 27.2 app-template defaults.
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         STRING_CATALOG_GENERATE_SYMBOLS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

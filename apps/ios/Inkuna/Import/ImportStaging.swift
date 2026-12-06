@@ -23,7 +23,7 @@ import Foundation
 /// `copyItem(at:to:)` clones rather than duplicates blocks.
 ///
 /// Nothing here touches the main thread; call it from a detached task.
-enum ImportStaging {
+nonisolated enum ImportStaging {
     /// The core's import ceiling, mirrored here so the *first* boundary a
     /// hostile or broken provider crosses is the one that stops it: every
     /// iOS import stages into Caches before the core sees a byte, and an
@@ -129,7 +129,7 @@ enum ImportStaging {
     }
 }
 
-extension URL {
+nonisolated extension URL {
     /// The file's name as the user knows it from Files, for status lines
     /// and failure messages. Normalized like the staged copy so the two
     /// never disagree for a CJK name.

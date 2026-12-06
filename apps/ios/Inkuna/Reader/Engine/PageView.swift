@@ -1,4 +1,5 @@
 import CoreText
+import InkunaCore
 import UIKit
 
 /// A static Core Text rendering surface for one engine page display list.

@@ -1,6 +1,7 @@
 // The UniFFI-generated bindings (Generated/InkunaCore.swift) are compiled
 // directly into this target, so core types need no import.
 import Foundation
+import InkunaCore
 
 /// Reading positions, asked of the core rather than computed here.
 ///

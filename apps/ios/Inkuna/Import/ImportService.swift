@@ -1,4 +1,5 @@
 import Foundation
+import InkunaCore
 
 /// Drives the core's import pipeline for a selection of files.
 ///
@@ -212,7 +213,7 @@ enum ImportService {
 /// Forwards the core's per-file completion events for one `importBatch`
 /// call. The core calls from its worker threads; the stored closure is
 /// `@Sendable` and does its own main-queue hop.
-private final class ChunkProgressListener: ImportProgressListener, @unchecked Sendable {
+private nonisolated final class ChunkProgressListener: ImportProgressListener, @unchecked Sendable {
     private let deliver: @Sendable (_ completedInChunk: Int, _ path: String) -> Void
 
     init(deliver: @escaping @Sendable (Int, String) -> Void) {
@@ -228,7 +229,7 @@ private final class ChunkProgressListener: ImportProgressListener, @unchecked Se
 
 /// A picked file paired with the private copy the core will read, or
 /// `nil` when it could not be copied out of its provider at all.
-private struct StagedFile: Sendable {
+private nonisolated struct StagedFile: Sendable {
     let fileName: String
     let staged: URL?
     /// Why staging failed; meaningful only while `staged` is nil.

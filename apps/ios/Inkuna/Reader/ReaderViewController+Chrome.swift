@@ -1,3 +1,4 @@
+import InkunaCore
 import UIKit
 
 extension ReaderViewController {

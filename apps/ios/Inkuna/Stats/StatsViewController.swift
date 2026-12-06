@@ -1,3 +1,4 @@
+import InkunaCore
 import os
 import UIKit
 
@@ -11,17 +12,12 @@ final class StatsViewController: ScrollScreenViewController {
     private let statsStack = UIStackView()
 
     /// The in-flight fetch; a new reload cancels its predecessor.
-    /// `nonisolated(unsafe)` so the nonisolated `deinit` can cancel it; only
-    /// ever touched on the main actor.
-    nonisolated(unsafe) private var reloadTask: Task<Void, Never>?
-    /// `nonisolated(unsafe)` so the nonisolated `deinit` can unregister it.
-    /// Only ever touched on the main actor: assigned in `viewDidLoad`, read
-    /// once at deinit, when no other reference to this screen survives.
-    nonisolated(unsafe) private var libraryDidChangeObserver: NSObjectProtocol?
+    private var reloadTask: Task<Void, Never>?
+    private var libraryDidChangeObserver: NSObjectProtocol?
 
     private let logger = Logger(subsystem: "app.inkuna.ios", category: "stats")
 
-    deinit {
+    isolated deinit {
         reloadTask?.cancel()
         if let libraryDidChangeObserver {
             NotificationCenter.default.removeObserver(libraryDidChangeObserver)

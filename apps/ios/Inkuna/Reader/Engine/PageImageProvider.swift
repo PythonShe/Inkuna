@@ -1,4 +1,5 @@
 import ImageIO
+import InkunaCore
 import UIKit
 
 /// Caches decoded page images while sharing one resource request per href.

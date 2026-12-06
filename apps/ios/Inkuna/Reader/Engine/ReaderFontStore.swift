@@ -1,5 +1,6 @@
 import CoreText
 import Foundation
+import InkunaCore
 import OSLog
 
 /// Rebuilds the engine's font registry as Core Text descriptors and fonts.
@@ -21,7 +22,7 @@ final class ReaderFontStore {
     /// One build's complete output, carried back from the detached build
     /// task. `CTFontDescriptor` is immutable, so moving references across
     /// isolation is safe.
-    private struct Build: @unchecked Sendable {
+    private nonisolated struct Build: @unchecked Sendable {
         var descriptors: [UInt32: CTFontDescriptor] = [:]
         var byEntry: [FontEntry: CTFontDescriptor] = [:]
         var unavailable: [(entry: FontEntry, reason: String)] = []
@@ -29,7 +30,7 @@ final class ReaderFontStore {
     }
 
     /// Immutable descriptor map handed into a build for cross-prime reuse.
-    private struct ReusableDescriptors: @unchecked Sendable {
+    private nonisolated struct ReusableDescriptors: @unchecked Sendable {
         let byEntry: [FontEntry: CTFontDescriptor]
     }
 
