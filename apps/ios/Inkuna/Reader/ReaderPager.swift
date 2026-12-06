@@ -117,6 +117,8 @@ final class ReaderPager: NSObject, UIGestureRecognizerDelegate {
         self.surface = surface
         hostView = view
         super.init()
+        spring.hostView = view
+        holdLoop.hostView = view
 
         // Observes touch-down/up without ever claiming the touch: what
         // freezes and resumes springs.

@@ -25,6 +25,11 @@ final class ReaderSheetNavigationController: UINavigationController, UINavigatio
             sheet.selectedDetentIdentifier = root.preferredDetentIdentifier
             sheet.prefersGrabberVisible = true
             sheet.preferredCornerRadius = InkRadius.lg
+            // An inspector: trailing edge, so the page it restyles stays
+            // visible beside it.
+            if #available(iOS 27.0, *) {
+                sheet.preferredPlacement = .trailing
+            }
         }
     }
 

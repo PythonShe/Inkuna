@@ -76,12 +76,17 @@ final class ReaderPagerFrameLoop {
     private var link: CADisplayLink?
     private var onFrame: ((_ dt: CFTimeInterval) -> Bool)?
 
+    /// The view whose window scene the link should follow, so the link
+    /// paces to the display actually showing the page (an external display
+    /// or a scene moved between displays), not the main screen.
+    weak var hostView: UIView?
+
     var isRunning: Bool { link != nil }
 
     func start(_ onFrame: @escaping (_ dt: CFTimeInterval) -> Bool) {
         stop()
         self.onFrame = onFrame
-        let link = CADisplayLink(target: self, selector: #selector(tick))
+        let link = makeLink()
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 120)
         link.add(to: .main, forMode: .common)
         self.link = link
@@ -91,6 +96,15 @@ final class ReaderPagerFrameLoop {
         link?.invalidate()
         link = nil
         onFrame = nil
+    }
+
+    private func makeLink() -> CADisplayLink {
+        if #available(iOS 27.0, *),
+           let scene = hostView?.window?.windowScene,
+           let link = scene.displayLink(target: self, selector: #selector(tick)) {
+            return link
+        }
+        return CADisplayLink(target: self, selector: #selector(tick))
     }
 
     @objc private func tick(_ link: CADisplayLink) {
@@ -129,6 +143,11 @@ final class ReaderPagerSpring {
 
     private(set) var target: CGFloat = 0
     var isRunning: Bool { loop.isRunning }
+
+    var hostView: UIView? {
+        get { loop.hostView }
+        set { loop.hostView = newValue }
+    }
 
     /// The integrated velocity right now — what a freeze must remember
     /// for its momentum to survive the resume.

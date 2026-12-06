@@ -7,6 +7,13 @@ import UIKit
 /// UIKit shell for the core reader engine.
 @MainActor
 final class ReaderViewController: UIViewController {
+    /// Paginated pages are laid out for the full width. A vertical bar
+    /// would add a side safe-area inset, and every appearance or removal
+    /// would repaginate the book under the reader's position. The reader
+    /// draws its own chrome, so horizontal bars lose nothing.
+    @available(iOS 27.1, *)
+    override var preferredVerticalBarBehavior: UIVerticalBarBehavior { .disabled }
+
     enum LayoutEvent {
         case first(UInt64, UInt32)
         case complete(UInt64, UInt32, UInt32)

@@ -6,11 +6,13 @@ import UIKit
 @MainActor
 final class PageImageProvider {
     private let session: ReaderSession
+    private static let cacheBudget = 32 * 1024 * 1024
     private let imageCache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
-        cache.totalCostLimit = 32 * 1024 * 1024
+        cache.totalCostLimit = cacheBudget
         return cache
     }()
+    private var resourceObservation: NotificationCenter.ObservationToken?
     private var inFlight: [String: Task<Void, Never>] = [:]
     private var pendingCallbacks: [String: [() -> Void]] = [:]
     private var permanentlyMissing: Set<String> = []
@@ -21,6 +23,32 @@ final class PageImageProvider {
     init(session: ReaderSession) {
         self.session = session
         (self.maxPixelSize, self.maxPixelArea) = Self.displayPixelCaps()
+        if #available(iOS 27.0, *) {
+            applyResourcePreference()
+            resourceObservation = NotificationCenter.default.addObserver(
+                of: UIApplication.shared,
+                for: .systemPrefersReducedResourceUsageDidChange
+            ) { [weak self] _ in
+                self?.applyResourcePreference()
+            }
+        }
+    }
+
+    isolated deinit {
+        if let resourceObservation {
+            NotificationCenter.default.removeObserver(resourceObservation)
+        }
+    }
+
+    /// While the system asks apps to scale back, hold half the decoded
+    /// images: an evicted neighbor page re-decodes on demand, trading a
+    /// little latency for memory the system wants back. Only the limit
+    /// changes here, so the switch itself costs nothing.
+    @available(iOS 27.0, *)
+    private func applyResourcePreference() {
+        imageCache.totalCostLimit = UIApplication.shared.systemPrefersReducedResourceUsage
+            ? Self.cacheBudget / 2
+            : Self.cacheBudget
     }
 
     /// The maximum downsample factor a source may need before it is

@@ -40,6 +40,11 @@ final class ContentsSheetViewController: UIViewController {
             sheet.detents = [.medium(), .large()]
             sheet.prefersGrabberVisible = true
             sheet.preferredCornerRadius = InkRadius.lg
+            // Navigation sits on the leading edge, where a sidebar would,
+            // leaving the page it jumps from in view.
+            if #available(iOS 27.0, *) {
+                sheet.preferredPlacement = .leading
+            }
         }
     }
 
