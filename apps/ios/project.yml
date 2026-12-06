@@ -1,6 +1,9 @@
 name: Inkuna
 options:
   bundleIdPrefix: app.inkuna
+  # Stamps LastUpgradeCheck; keep it on the Xcode that builds releases
+  # (release-ios.yml) or Xcode flags the project for recommended settings.
+  xcodeVersion: "27.2"
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
@@ -14,6 +17,14 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    # Xcode 27.2 project-template defaults, which XcodeGen does not emit.
+    SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+    DEAD_CODE_STRIPPING: YES
+    GCC_C_LANGUAGE_STANDARD: gnu17
+    CLANG_CXX_LANGUAGE_STANDARD: gnu++20
     # The Rust core ships arm64-only simulator slices.
     "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
     MARKETING_VERSION: "0.11.0"
@@ -44,6 +55,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.inkuna.ios
+        # Xcode 27.2 app-template defaults.
+        STRING_CATALOG_GENERATE_SYMBOLS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
