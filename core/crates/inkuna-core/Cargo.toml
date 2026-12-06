@@ -29,8 +29,8 @@ icu_casemap = "2"
 icu_normalizer = "2"
 # Library-wide full-text search: tantivy index under <data_dir>/index/,
 # jieba word segmentation for ranked Chinese queries (see core/CLAUDE.md §4).
-tantivy = "0.26"
-jieba-rs = "0.11"
+tantivy = "0.27"
+jieba-rs = "0.12"
 
 [dev-dependencies]
 inkuna-content = { path = "../inkuna-content", features = ["test-support"] }
