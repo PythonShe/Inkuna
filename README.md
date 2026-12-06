@@ -40,7 +40,7 @@ core/           Rust workspace
 apps/ios/       UIKit shell (min iOS 18, Liquid Glass gated on iOS 26)
 apps/android/   Jetpack Compose shell (minSdk 33, targetSdk 37)
 assets/         brand assets (icon sources + Icon Composer layers)
-scripts/        core cross-build + bindings generation + icon rasters
+scripts/        core cross-build, bindings, version bumps, icons, parity diff
 website/        Astro static site for inkuna.app (Cloudflare Pages)
 docs/           project documentation
 ```
@@ -82,8 +82,9 @@ committed lockfile.
 ## Releases
 
 Releases are tag-driven, one tag per platform: `ios-vX.Y.Z+N` and
-`android-vX.Y.Z+N` (X.Y.Z marketing version, N monotonic build number).
-`scripts/bump-version.sh <component> <major|minor|patch> [--tag]` bumps a
+`android-vX.Y.Z+N` (X.Y.Z marketing version, N a date-based `YYMMDDNN`
+build number).
+`scripts/bump-version.sh <component> <major|minor|patch|X.Y.Z> [--tag]` bumps a
 component's version and mints the tag; pushing the tag builds the Rust core
 and shell in CI, generates release notes from the commit log, and publishes
 (TestFlight for iOS, a GitHub release with the APK for Android).

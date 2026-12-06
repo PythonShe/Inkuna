@@ -1,6 +1,7 @@
 # Inkuna
 
-Minimalist book reader (EPUB now; CBZ/CBR comics planned) for iOS and Android.
+Minimalist book reader for iOS and Android: EPUB, MOBI, AZW3 and TXT today,
+PDF and CBZ/CBR planned.
 Apple Books-level feel is the quality bar. CJK support (vertical writing,
 CJK-aware search) is a core product goal. License AGPL-3.0. Site `inkuna.app`.
 

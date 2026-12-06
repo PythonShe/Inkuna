@@ -12,10 +12,12 @@ Rendering: originally via the Readium native toolkits — **superseded by the
 ## Amendment — 2026-08-21: core-owned reader engine
 
 The "Rust core never renders" boundary is retired. Readium (navigator and
-streamer, both shells) is being removed and replaced by our own engine:
+streamer, both shells) was replaced by our own engine; both shells dropped it
+on 2026-08-23.
 
 - **The core owns layout**: XHTML parse → opinionated style → text shaping
-  (rustybuzz, bundled fonts) → line breaking → fixed-point pagination →
+  (harfrust since 2026-08-23, originally rustybuzz; bundled fonts) → line
+  breaking → fixed-point pagination →
   per-page glyph-run display lists.
 - **The shells own drawing and interaction**: they rasterize glyph runs
   natively (Core Text / `Canvas.drawGlyphs`), map semantic color roles
@@ -31,7 +33,7 @@ future annotations/TTS) require shaping to happen once, in core, against one
 set of font bytes. Positions are content coordinates
 `(spine_idx, char_offset)` into a canonical text projection.
 
-The `core/` workspace grows to five crates — `inkuna-content` (EPUB
+The `core/` workspace is split into five crates — `inkuna-content` (EPUB
 container), `inkuna-format` (import conversion), `inkuna-engine` (layout),
 `inkuna-core` (services), `inkuna-ffi` (bindings, facade objects) — and the
 reader FFI gains a `ReaderSession` object with a synchronous cache-only
@@ -52,10 +54,10 @@ would be written and maintained twice and drift apart.
 
 ## Why Rust over KMP for the shared core
 
-- **CJK ceiling**: tantivy + jieba for real Chinese full-text search;
-  rustybuzz/cosmic-text/hyphenation if we ever build our own typesetting
-  engine (the only path to first-class vertical writing outside a WebView).
-  Kotlin has no cross-platform equivalent.
+- **CJK ceiling**: tantivy + jieba for real Chinese full-text search; a
+  native shaping and segmentation stack (harfrust, icu_segmenter) for our own
+  typesetting engine, the only path to first-class vertical writing outside a
+  WebView. Kotlin has no cross-platform equivalent.
 - **Reuse**: the core compiles to WASM — the same annotation/progress/sync
   logic can run in a Cloudflare Worker or a future web/desktop reader.
   Kotlin/Native cannot credibly do this.
@@ -75,10 +77,10 @@ first-class engine features, not WebView behaviors.
 
 ## Version targets
 
-- iOS: min 18, built against iOS 26 SDK; Liquid Glass behind
-  `if #available(iOS 26, *)`.
+- iOS: min 18, built with the newest Xcode and SDK (Xcode 27 in CI);
+  Liquid Glass behind `if #available(iOS 26, *)`.
 - Android: minSdk 33 (per-app language preferences for CJK users, single
-  permission model, ~78% coverage), compile/target 35.
+  permission model, ~78% coverage), compile/target the newest SDK (37).
 - IDs: `app.inkuna.ios`, `app.inkuna.android` (registered by owner).
 
 ## Format strategy (2026-08-14)
@@ -88,9 +90,9 @@ first-class engine features, not WebView behaviors.
 | EPUB | native | core engine (`inkuna-engine` display lists → native drawing) |
 | MOBI / AZW3 | convert to EPUB in core (DRM-free only) | core engine |
 | TXT | charset detection (GB18030/Big5/Shift-JIS) + CJK chapter splitting → synthesized EPUB | core engine |
-| Fixed-layout EPUB | detected at open | "not yet supported" state (v1) |
-| PDF | metadata only | PDFKit (iOS) / Pdfium (Android) navigator |
-| CBZ / CBR | zip / unrar | image navigator |
+| Fixed-layout EPUB | imports; `pre-paginated` detected at open | rejected by the reader session (v1) |
+| PDF | detected, rejected at import (`UnsupportedFormat`) | planned: PDFKit (iOS) / Pdfium (Android) navigator |
+| CBZ / CBR | detected, rejected at import; planned: zip / unrar in core | planned: image navigator |
 
 Everything reflowable becomes EPUB at import so there is exactly one text
 rendering pipeline; fixed-layout formats bypass it. No DRM circumvention,
@@ -102,9 +104,11 @@ Latest stable everything — Rust, Swift (Swift 6 language mode), Kotlin (AGP
 built-in), Gradle, AGP, JDK, compile/target SDK, and all dependencies —
 verified against the live registries at bump time. Prefer mainstream crates
 over hand-rolling; a crate that pins another dependency below latest is
-deferred (current example: refinery vs rusqlite — schema versioning is
-hand-rolled via `user_version` until refinery catches up). Reserved crates
-for upcoming needs: deadpool-sqlite, notify, rayon, argon2, lofty.
+deferred (current example: refinery vs rusqlite — refinery-core 0.10 still
+caps rusqlite at 0.41, so schema versioning is hand-rolled via `user_version`
+until it catches up). Reserved crates for upcoming needs: deadpool-sqlite,
+notify (watch-folder import), argon2 (if auth lands), lofty (if audio lands).
+rayon, once reserved, is in use.
 
 ## Reading measure on tablets (2026-09-19)
 
@@ -133,16 +137,19 @@ settings change.
 
 ## Roadmap (next steps)
 
-1. Readium Swift + Kotlin toolkits: shelf → open EPUB → paginated reading —
-   shipped, now being replaced by the core-owned engine (2026-08-21
-   amendment); Readium is removed entirely at the engine-swap parity gate.
-2. Import UI (document picker on both platforms; copy into app storage).
-3. Reader chrome: themes (ink/moonlight), typography controls, scrubber.
+1. Paginated reading — shipped on Readium, then moved to the core-owned
+   engine (2026-08-21 amendment); Readium was removed from both shells on
+   2026-08-23.
+2. Import UI — shipped: document picker on both platforms, copied into app
+   storage.
+3. Reader chrome — themes (ink/moonlight) and typography controls shipped;
+   a page scrubber is still open.
 4. Reflowable formats — shipped (2026-08): MOBI6 + KF8/AZW3 (hand-rolled
    clean-room Palm/KF8 readers, DRM-free only) and TXT (chardetng charset
    detection, Legado-style CJK chapter rules) all normalize to EPUB at
    import via the core's own EPUB 3 writer.
-5. Comics: CBZ via Readium; CBR via unrar in the core.
+5. Comics: CBZ and CBR via a dedicated image navigator, archives read in
+   the core (zip; unrar for CBR).
 6. Full-text search in core — shipped: tantivy + jieba library-wide index
    (plus a CJK-unigram field for single-char/substring queries) and an
    exact case-folded scan for in-book search, both over the

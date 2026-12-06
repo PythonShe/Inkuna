@@ -16,7 +16,6 @@ Updated: 2026-08-28 · c6bc448
 
 ## Fixes
 
-- [P3] Correct stale facts in docs/dev/architecture.md — says compile/target 35 (actual 37, build.gradle.kts:51,56) and routes CBZ "via Readium" though Readium is removed · architecture.md:81,:120 · rejected 2026-08-28 (contributor-facing, not user-facing)
 - [P2] Historical GitHub release body still claims PDF import (baked into /en/changelog at build time) — fix by editing that Android release's body on GitHub, not in git · website/src/lib/changelog.ts fetch path · found by QC 2026-08-28 (out of repo's reach)
 
 ## Polish

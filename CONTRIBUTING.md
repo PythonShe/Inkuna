@@ -157,6 +157,10 @@ Generated artifacts are never committed: `apps/ios/Generated/`,
 `apps/android/app/src/generated/`, `apps/android/app/src/main/jniLibs/`,
 `core/target/`.
 
+Changes to the layout engine or to page drawing in either shell must keep the
+two platforms rendering identical pages. The cross-device parity recipe is in
+the header of `scripts/parity-compare.sh`.
+
 ## Translations
 
 Both apps are fully localized and ship 16 languages: English, German, Spanish,
@@ -173,11 +177,11 @@ the source language everywhere.
 - **Website** — maintainer-only, and only `en`, `ja` and `zh` so far. It uses
   Astro's built-in i18n routing: `website/src/i18n/locales.ts` declares the
   locales, dictionary modules beside it (`home.ts`, `privacy.ts`, `support.ts`,
-  `footer.ts`) hold the strings, and `website/src/pages/<lang>/` holds the
-  routes. Raise website translations in an issue rather than a pull request.
+  `footer.ts`, `changelog.ts`) hold the strings, and `website/src/pages/<lang>/`
+  holds the routes. Raise website translations in an issue rather than a pull request.
 
 Improving an existing translation is a welcome pull request and doesn't need an
-issue first. Adding a fourteenth-plus language does — the two apps are expected
+issue first. Adding a new language does — the two apps are expected
 to stay in step, so a new locale means both catalogs in the same change.
 
 Two conventions to match: translations are formal where the language marks it
@@ -188,7 +192,8 @@ locale using *você*.
 
 Format is `<type>(<scope>): <description>`.
 
-Types: `feat`, `fix`, `refactor`, `docs`, `chore`, `test`, `perf`, `style`.
+Types: `feat`, `fix`, `refactor`, `docs`, `chore`, `test`, `perf`, `style`,
+`ci`.
 
 | scope | covers |
 |-------|--------|
@@ -216,7 +221,7 @@ Check the base branch before you submit — see [Branching](#branching). It is
 Don't open a public issue for a vulnerability. Use GitHub's
 [private vulnerability reporting](https://github.com/PythonShe/Inkuna/security/advisories/new)
 instead. Format parsers are the interesting attack surface here — the app reads
-untrusted EPUB, MOBI, AZW3 and PDF files.
+untrusted EPUB, MOBI, AZW3 and TXT files.
 
 ## A note on quality
 
