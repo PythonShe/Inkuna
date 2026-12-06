@@ -131,9 +131,9 @@ jobs:
 
   build_ios:
     needs: [prepare, quality_gate]
-    # Apple requires the current iOS SDK (Xcode 26+) for App Store Connect
-    # uploads; older macOS images are rejected at upload.
-    runs-on: macos-26
+    # The Xcode 27 image. App Store Connect takes uploads built with a
+    # released Xcode only, so the step below pins one.
+    runs-on: xcode-27
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -165,15 +165,26 @@ jobs:
             exit 1
           fi
 
-      - name: Select latest Xcode
+      - name: Select the released Xcode 27
         shell: bash
         run: |
           set -euo pipefail
-          LATEST=$(printf '%s\n' /Applications/Xcode_26*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -1)
-          if [ -n "$LATEST" ] && [ -d "$LATEST" ]; then
-            sudo xcode-select -s "$LATEST/Contents/Developer"
+          # The image defaults to an older Xcode 27 and may carry betas, which
+          # App Store Connect refuses, so name the newest released one outright.
+          XCODE=/Applications/Xcode_27.2.app
+          if [ ! -d "$XCODE" ]; then
+            echo "::error::$XCODE is missing from the runner image." >&2
+            exit 1
           fi
+          sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
+          # A beta's build carries a four-digit 5xxx number (27A5252f); a
+          # released one does not, though it may end in a letter (27A266a).
+          BUILD=$(xcodebuild -version | awk '/Build version/ {print $3}')
+          if [[ "$BUILD" =~ ^[0-9]+[A-Z]5[0-9]{3}[a-z]?$ ]]; then
+            echo "::error::Xcode build $BUILD is a beta; App Store Connect refuses beta uploads." >&2
+            exit 1
+          fi
 
       # core/Cargo.toml pins rust-version to the newest stable release, and
       # edition 2024 has a hard toolchain floor of its own. Runner images

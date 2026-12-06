@@ -1,0 +1,5 @@
+# Hosted images newer than the list built into actionlint, which otherwise
+# reports them as unknown labels.
+self-hosted-runner:
+  labels:
+    - xcode-27
