@@ -205,57 +205,56 @@ pub(crate) fn parse_opf(opf_xml: &str) -> Result<Opf, ContentError> {
             Ok(Event::Start(e)) | Ok(Event::Empty(e)) => {
                 let is_empty = matches!(&event, Ok(Event::Empty(_)));
                 match e.local_name().as_ref() {
-                    b"package" => {
+                    "package" => {
                         if unique_id_ref.is_none() {
-                            unique_id_ref = attr_value(e, b"unique-identifier");
+                            unique_id_ref = attr_value(e, "unique-identifier");
                         }
                     }
-                    b"title" if !is_empty => current = Some("title"),
-                    b"creator" if !is_empty => current = Some("creator"),
-                    b"language" if !is_empty => current = Some("language"),
-                    b"identifier" if !is_empty => {
+                    "title" if !is_empty => current = Some("title"),
+                    "creator" if !is_empty => current = Some("creator"),
+                    "language" if !is_empty => current = Some("language"),
+                    "identifier" if !is_empty => {
                         current = Some("identifier");
-                        identifier_id = attr_value(e, b"id");
+                        identifier_id = attr_value(e, "id");
                     }
-                    b"item" => {
+                    "item" => {
                         if opf.items.len() == MAX_MANIFEST_ITEMS {
                             return Err(ContentError::InvalidPublication(format!(
                                 "manifest lists more than {MAX_MANIFEST_ITEMS} items"
                             )));
                         }
-                        let href = attr_value(e, b"href").unwrap_or_default();
+                        let href = attr_value(e, "href").unwrap_or_default();
                         if href.len() > MAX_HREF_BYTES {
                             opf.oversized_href_items += 1;
                         } else {
                             opf.items.push(OpfItem {
-                                id: attr_value(e, b"id").unwrap_or_default(),
+                                id: attr_value(e, "id").unwrap_or_default(),
                                 href,
-                                media_type: attr_value(e, b"media-type").unwrap_or_default(),
-                                properties: attr_value(e, b"properties").unwrap_or_default(),
+                                media_type: attr_value(e, "media-type").unwrap_or_default(),
+                                properties: attr_value(e, "properties").unwrap_or_default(),
                             });
                         }
                     }
-                    b"itemref" => {
-                        if let Some(idref) = attr_value(e, b"idref") {
+                    "itemref" => {
+                        if let Some(idref) = attr_value(e, "idref") {
                             opf.spine_itemrefs_seen += 1;
                             if opf.spine_idrefs.len() < MAX_SPINE_ITEMS {
                                 opf.spine_idrefs.push(OpfItemref {
                                     idref,
-                                    properties: attr_value(e, b"properties")
-                                        .unwrap_or_default(),
+                                    properties: attr_value(e, "properties").unwrap_or_default(),
                                 });
                             }
                         }
                     }
-                    b"spine" => {
-                        opf.spine_toc = attr_value(e, b"toc");
+                    "spine" => {
+                        opf.spine_toc = attr_value(e, "toc");
                         opf.page_progression_rtl =
-                            attr_value(e, b"page-progression-direction").as_deref() == Some("rtl");
+                            attr_value(e, "page-progression-direction").as_deref() == Some("rtl");
                     }
-                    b"meta" => {
-                        if attr_value(e, b"name").as_deref() == Some("cover") {
-                            opf.cover_meta = attr_value(e, b"content");
-                        } else if attr_value(e, b"property").as_deref() == Some("rendition:layout")
+                    "meta" => {
+                        if attr_value(e, "name").as_deref() == Some("cover") {
+                            opf.cover_meta = attr_value(e, "content");
+                        } else if attr_value(e, "property").as_deref() == Some("rendition:layout")
                             // Only an unrefined meta sets the package
                             // DEFAULT: a `refines` meta overrides a single
                             // itemref (a spread's fixed insert in a
@@ -264,7 +263,7 @@ pub(crate) fn parse_opf(opf_xml: &str) -> Result<Opf, ContentError> {
                             // whole book. Per-itemref overrides are read
                             // from the itemrefs' own `properties` and
                             // resolved when the retained spine is built.
-                            && attr_value(e, b"refines").is_none()
+                            && attr_value(e, "refines").is_none()
                             && !rendition_seen
                         {
                             rendition_seen = true;
@@ -284,9 +283,7 @@ pub(crate) fn parse_opf(opf_xml: &str) -> Result<Opf, ContentError> {
             }
             Ok(Event::Text(t)) => {
                 if current.is_some() {
-                    if let Ok(text) = t.decode() {
-                        acc_truncated |= push_word_capped(&mut acc, &text);
-                    }
+                    acc_truncated |= push_word_capped(&mut acc, t);
                 }
             }
             Ok(Event::GeneralRef(r)) => {

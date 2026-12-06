@@ -11,15 +11,13 @@ pub(crate) fn resolve_ref(r: &quick_xml::events::BytesRef) -> String {
     if let Ok(Some(ch)) = r.resolve_char_ref() {
         return ch.to_string();
     }
-    if let Ok(name) = r.decode() {
-        if let Some(resolved) = quick_xml::escape::resolve_predefined_entity(&name)
-            .or_else(|| quick_xml::escape::resolve_html5_entity(&name))
-        {
-            return resolved.to_string();
-        }
-        return format!("&{name};");
+    let name: &str = r;
+    if let Some(resolved) = quick_xml::escape::resolve_predefined_entity(name)
+        .or_else(|| quick_xml::escape::resolve_html5_entity(name))
+    {
+        return resolved.to_string();
     }
-    String::new()
+    format!("&{name};")
 }
 
 /// Appends `text` to `acc`, collapsing runs of whitespace into single
@@ -54,7 +52,7 @@ pub(crate) fn clean_text(text: Option<&str>) -> Option<String> {
 }
 
 /// An attribute's entity-unescaped value by exact local-name match.
-pub(crate) fn attr_value(e: &BytesStart, name: &[u8]) -> Option<String> {
+pub(crate) fn attr_value(e: &BytesStart, name: &str) -> Option<String> {
     e.attributes().flatten().find_map(|attr| {
         if attr.key.local_name().as_ref() == name {
             attr.normalized_value(quick_xml::XmlVersion::default())
@@ -68,7 +66,7 @@ pub(crate) fn attr_value(e: &BytesStart, name: &[u8]) -> Option<String> {
 
 /// An attribute's value by raw qualified name (e.g. `epub:type`, where the
 /// prefix is significant and `local_name` would collide with other vocab).
-pub(crate) fn raw_attr(e: &BytesStart, name: &[u8]) -> Option<String> {
+pub(crate) fn raw_attr(e: &BytesStart, name: &str) -> Option<String> {
     e.attributes().flatten().find_map(|attr| {
         if attr.key.as_ref() == name {
             attr.normalized_value(quick_xml::XmlVersion::default())

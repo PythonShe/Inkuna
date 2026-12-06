@@ -15,7 +15,7 @@ blake3 = "1.8"
 cssparser = "0.37"
 icu_segmenter = "2.4"
 inkuna-content = { path = "../inkuna-content" }
-quick-xml = { version = "0.41", features = ["escape-html"] }
+quick-xml = { version = "0.42", features = ["escape-html"] }
 # `read-fonts` is direct only because harfrust re-exports just
 # `types::{GlyphId, Tag}` and `model` (as `harfrust::font`, the owned `Font`)
 # — not `FontRef`, `TableProvider`, `ReadError`, or

@@ -358,3 +358,51 @@ fn attr_budget_truncates_on_char_boundary() {
     // 4096 is not a multiple of 3: the cut backed up to a boundary.
     assert_eq!(kept.len(), 4095);
 }
+
+/// A one-paragraph chapter whose prolog declares `encoding`.
+fn chapter(encoding: &str, body: &str) -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="{encoding}"?>
+<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head>
+<body><p>{body}</p></body></html>"#
+    )
+}
+
+fn only_paragraph_text(bytes: &[u8]) -> String {
+    let doc = parse(bytes).unwrap();
+    let paragraphs = find_all(&doc, &ElementName::P);
+    assert_eq!(paragraphs.len(), 1);
+    subtree_text(&doc, paragraphs[0])
+}
+
+/// quick-xml reads UTF-8 only; a UTF-16 chapter is transcoded first.
+#[test]
+fn utf16le_chapter_with_bom_parses() {
+    let xml = chapter("UTF-16", "第一章 月光");
+    let mut bytes = vec![0xFF, 0xFE];
+    bytes.extend(xml.encode_utf16().flat_map(u16::to_le_bytes));
+    assert_eq!(only_paragraph_text(&bytes), "第一章 月光");
+}
+
+#[test]
+fn latin1_chapter_parses() {
+    let xml = chapter("ISO-8859-1", "Les Misérables, café");
+    // Every char is below U+0100, so Latin-1 is one byte per char.
+    let bytes: Vec<u8> = xml.chars().map(|c| u8::try_from(c).unwrap()).collect();
+    assert_eq!(only_paragraph_text(&bytes), "Les Misérables, café");
+}
+
+/// The transcoded text keeps its stale `encoding="Shift_JIS"` prolog;
+/// the parse must not act on it.
+#[test]
+fn shift_jis_chapter_parses() {
+    let xml = chapter("Shift_JIS", "|");
+    let (head, tail) = xml.split_once('|').unwrap();
+    // "吾輩は猫である。" in Shift_JIS.
+    let body = [
+        0x8C, 0xE1, 0x94, 0x79, 0x82, 0xCD, 0x94, 0x4C, 0x82, 0xC5, 0x82, 0xA0, 0x82, 0xE9, 0x81,
+        0x42,
+    ];
+    let bytes = [head.as_bytes(), &body, tail.as_bytes()].concat();
+    assert_eq!(only_paragraph_text(&bytes), "吾輩は猫である。");
+}

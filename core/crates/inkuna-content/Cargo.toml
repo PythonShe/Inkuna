@@ -11,7 +11,8 @@ test-support = []
 
 [dependencies]
 zip = { version = "9", default-features = false, features = ["deflate"] }
-quick-xml = { version = "0.41", features = ["escape-html"] }
+quick-xml = { version = "0.42", features = ["escape-html"] }
+encoding_rs = "0.8"
 percent-encoding = "2"
 sha1 = "0.11"
 thiserror = "2"

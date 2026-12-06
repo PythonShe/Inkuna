@@ -554,34 +554,34 @@ pub fn extract_spine_text(path: &Path, spine: &[String]) -> Vec<Option<String>> 
         .iter()
         .map(|href| {
             let bytes = inkuna_content::read_resource(path, href).ok()?;
-            let xml = String::from_utf8_lossy(&bytes);
+            let xml = inkuna_content::decode_xml(&bytes);
             extract_text(&xml)
         })
         .collect()
 }
 
 /// Elements whose entire content is invisible to a reader.
-const SKIPPED: &[&[u8]] = &[b"head", b"script", b"style", b"template"];
+const SKIPPED: &[&str] = &["head", "script", "style", "template"];
 /// Elements that end a line of text.
-const BLOCK: &[&[u8]] = &[
-    b"p",
-    b"div",
-    b"h1",
-    b"h2",
-    b"h3",
-    b"h4",
-    b"h5",
-    b"h6",
-    b"li",
-    b"blockquote",
-    b"section",
-    b"article",
-    b"tr",
-    b"caption",
-    b"figcaption",
-    b"dt",
-    b"dd",
-    b"pre",
+const BLOCK: &[&str] = &[
+    "p",
+    "div",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "li",
+    "blockquote",
+    "section",
+    "article",
+    "tr",
+    "caption",
+    "figcaption",
+    "dt",
+    "dd",
+    "pre",
 ];
 
 fn extract_text(xml: &str) -> Option<String> {
@@ -612,15 +612,13 @@ fn extract_text(xml: &str) -> Option<String> {
         if let Ok(Some(ch)) = r.resolve_char_ref() {
             return ch.to_string();
         }
-        if let Ok(name) = r.decode() {
-            if let Some(resolved) = quick_xml::escape::resolve_predefined_entity(&name)
-                .or_else(|| quick_xml::escape::resolve_html5_entity(&name))
-            {
-                return resolved.to_string();
-            }
-            return format!("&{name};");
+        let name: &str = r;
+        if let Some(resolved) = quick_xml::escape::resolve_predefined_entity(name)
+            .or_else(|| quick_xml::escape::resolve_html5_entity(name))
+        {
+            return resolved.to_string();
         }
-        String::new()
+        format!("&{name};")
     }
 
     fn flush(out: &mut String, line: &mut String) {
@@ -640,22 +638,18 @@ fn extract_text(xml: &str) -> Option<String> {
                 }
             }
             Ok(Event::Empty(e)) => {
-                if skip_depth == 0 && e.local_name().as_ref() == b"br" {
+                if skip_depth == 0 && e.local_name().as_ref() == "br" {
                     flush(&mut out, &mut line);
                 }
             }
             Ok(Event::Text(t)) => {
                 if skip_depth == 0 {
-                    if let Ok(text) = t.decode() {
-                        push_word(&mut line, &text);
-                    }
+                    push_word(&mut line, &t);
                 }
             }
             Ok(Event::CData(t)) => {
                 if skip_depth == 0 {
-                    if let Ok(text) = std::str::from_utf8(&t) {
-                        push_word(&mut line, text);
-                    }
+                    push_word(&mut line, &t);
                 }
             }
             Ok(Event::GeneralRef(r)) => {
@@ -668,7 +662,7 @@ fn extract_text(xml: &str) -> Option<String> {
                 if SKIPPED.contains(&name.as_ref()) {
                     skip_depth = skip_depth.saturating_sub(1);
                 } else if skip_depth == 0
-                    && (BLOCK.contains(&name.as_ref()) || name.as_ref() == b"br")
+                    && (BLOCK.contains(&name.as_ref()) || name.as_ref() == "br")
                 {
                     flush(&mut out, &mut line);
                 }

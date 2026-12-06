@@ -100,9 +100,9 @@ pub(crate) fn parse_nav(xml: &str, nav_path: &str) -> Vec<TocEntry> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) => match e.local_name().as_ref() {
-                b"nav" if !in_toc_nav => {
-                    let epub_type = raw_attr(&e, b"epub:type").unwrap_or_default();
-                    let role = attr_value(&e, b"role").unwrap_or_default();
+                "nav" if !in_toc_nav => {
+                    let epub_type = raw_attr(&e, "epub:type").unwrap_or_default();
+                    let role = attr_value(&e, "role").unwrap_or_default();
                     if epub_type.split_ascii_whitespace().any(|t| t == "toc")
                         || role.split_ascii_whitespace().any(|r| r == "doc-toc")
                     {
@@ -111,9 +111,9 @@ pub(crate) fn parse_nav(xml: &str, nav_path: &str) -> Vec<TocEntry> {
                         ol_depth = 0;
                     }
                 }
-                b"nav" => nav_depth += 1,
-                b"ol" if in_toc_nav => ol_depth += 1,
-                b"a" if in_toc_nav && ol_depth > 0 => {
+                "nav" => nav_depth += 1,
+                "ol" if in_toc_nav => ol_depth += 1,
+                "a" if in_toc_nav && ol_depth > 0 => {
                     if ol_depth as usize > MAX_TOC_DEPTH {
                         if !warned_depth {
                             warned_depth = true;
@@ -121,7 +121,7 @@ pub(crate) fn parse_nav(xml: &str, nav_path: &str) -> Vec<TocEntry> {
                                 "TOC in {nav_path} nests deeper than {MAX_TOC_DEPTH} levels; deeper entries skipped"
                             );
                         }
-                    } else if let Some(href) = attr_value(&e, b"href") {
+                    } else if let Some(href) = attr_value(&e, "href") {
                         link = Some((href, String::new(), false));
                     }
                 }
@@ -129,13 +129,8 @@ pub(crate) fn parse_nav(xml: &str, nav_path: &str) -> Vec<TocEntry> {
             },
             Ok(Event::Text(t)) => {
                 if let Some((_, title, oversized)) = &mut link {
-                    if let Ok(text) = t.decode() {
-                        *oversized |= push_word_capped(
-                            title,
-                            &text,
-                            MAX_TOC_TOTAL_BYTES.saturating_sub(retained),
-                        );
-                    }
+                    *oversized |=
+                        push_word_capped(title, &t, MAX_TOC_TOTAL_BYTES.saturating_sub(retained));
                 }
             }
             Ok(Event::GeneralRef(r)) => {
@@ -149,14 +144,14 @@ pub(crate) fn parse_nav(xml: &str, nav_path: &str) -> Vec<TocEntry> {
                 }
             }
             Ok(Event::End(e)) => match e.local_name().as_ref() {
-                b"nav" if in_toc_nav => {
+                "nav" if in_toc_nav => {
                     nav_depth -= 1;
                     if nav_depth == 0 {
                         break;
                     }
                 }
-                b"ol" if in_toc_nav && ol_depth > 0 => ol_depth -= 1,
-                b"a" if in_toc_nav => {
+                "ol" if in_toc_nav && ol_depth > 0 => ol_depth -= 1,
+                "a" if in_toc_nav => {
                     if let Some((href, title, oversized)) = link.take() {
                         if let Some(title) = clean_text(Some(&title)) {
                             let entry = TocEntry {
@@ -224,7 +219,7 @@ pub(crate) fn parse_ncx(xml: &str, ncx_path: &str) -> Vec<TocEntry> {
                     // hold no label or target and never gets the End that
                     // would pop it, so pushing for it would leak one level
                     // of depth (and one String) per occurrence.
-                    b"navPoint" if is_start => {
+                    "navPoint" if is_start => {
                         if labels.len() < MAX_TOC_DEPTH {
                             labels.push((String::new(), false, false));
                         } else {
@@ -244,7 +239,7 @@ pub(crate) fn parse_ncx(xml: &str, ncx_path: &str) -> Vec<TocEntry> {
                     // `in_text` stuck — and every later character node,
                     // including data outside any `<text>`, was appended to
                     // whichever label happened to be open.
-                    b"text" if is_start && overflow == 0 && !labels.is_empty() => in_text = true,
+                    "text" if is_start && overflow == 0 && !labels.is_empty() => in_text = true,
                     // NCX (Z39.86-2005) fixes a navPoint's content model to
                     // `(navLabel+, content, navPoint*)`: exactly one
                     // <content>. Only the first wins — before the `taken`
@@ -252,10 +247,10 @@ pub(crate) fn parse_ncx(xml: &str, ncx_path: &str) -> Vec<TocEntry> {
                     // label, so one 64 KiB label × 10,000 repeats persisted
                     // 630 MB of `chapters` rows out of a 2 KB archive while
                     // each per-entry cap saw in-bounds numbers.
-                    b"content" if overflow == 0 => {
+                    "content" if overflow == 0 => {
                         let depth = (labels.len() as u32).saturating_sub(1);
                         if let (Some(src), Some((title, taken, oversized))) =
-                            (attr_value(e, b"src"), labels.last_mut())
+                            (attr_value(e, "src"), labels.last_mut())
                         {
                             if !*taken {
                                 *taken = true;
@@ -301,14 +296,13 @@ pub(crate) fn parse_ncx(xml: &str, ncx_path: &str) -> Vec<TocEntry> {
             }
             Ok(Event::Text(t)) => {
                 if in_text {
-                    if let (Some((label, _, oversized)), Ok(text)) = (labels.last_mut(), t.decode())
-                    {
+                    if let Some((label, _, oversized)) = labels.last_mut() {
                         let available = MAX_TOC_TOTAL_BYTES
                             .saturating_sub(retained)
                             .saturating_sub(pending_label_bytes);
                         let before = label.len();
                         *oversized |=
-                            push_word_capped(label, &text, label.len().saturating_add(available));
+                            push_word_capped(label, t, label.len().saturating_add(available));
                         pending_label_bytes += label.len() - before;
                     }
                 }
@@ -328,7 +322,7 @@ pub(crate) fn parse_ncx(xml: &str, ncx_path: &str) -> Vec<TocEntry> {
                 }
             }
             Ok(Event::End(e)) => match e.local_name().as_ref() {
-                b"navPoint" => {
+                "navPoint" => {
                     if overflow > 0 {
                         overflow -= 1;
                     } else {
@@ -337,7 +331,7 @@ pub(crate) fn parse_ncx(xml: &str, ncx_path: &str) -> Vec<TocEntry> {
                         }
                     }
                 }
-                b"text" => in_text = false,
+                "text" => in_text = false,
                 _ => {}
             },
             Ok(Event::Eof) => break,

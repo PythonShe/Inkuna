@@ -10,6 +10,7 @@
 //! fragment.
 
 mod archive;
+mod charset;
 mod container;
 mod cover;
 mod error;
@@ -25,6 +26,7 @@ mod xml;
 pub mod test_support;
 
 pub use archive::{read_resource, ResourceReader, MAX_SPINE_ENTRY_BYTES, MAX_TOTAL_TEXT_BYTES};
+pub use charset::decode_xml;
 pub use error::ContentError;
 pub use href::{resolve_href, resolve_relative, split_fragment};
 pub use model::{

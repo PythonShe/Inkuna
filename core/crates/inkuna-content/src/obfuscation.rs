@@ -12,6 +12,7 @@ use quick_xml::events::Event;
 use quick_xml::Reader;
 
 use crate::archive::read_resource;
+use crate::charset::decode_xml;
 use crate::href::resolve_href;
 use crate::xml::attr_value;
 
@@ -59,7 +60,7 @@ pub fn read_obfuscations(epub_path: &Path) -> Vec<ObfuscatedResource> {
     let Ok(bytes) = read_resource(epub_path, ENCRYPTION_XML) else {
         return Vec::new();
     };
-    parse_encryption_xml(&String::from_utf8_lossy(&bytes))
+    parse_encryption_xml(&decode_xml(&bytes))
 }
 
 /// The parser proper, split out for tests.
@@ -74,18 +75,17 @@ pub(crate) fn parse_encryption_xml(xml: &str) -> Vec<ObfuscatedResource> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) | Ok(Event::Empty(e)) => match e.local_name().as_ref() {
-                b"EncryptedData" => scheme = None,
-                b"EncryptionMethod" => {
-                    scheme = attr_value(&e, b"Algorithm").map(|algorithm| {
-                        match algorithm.as_str() {
+                "EncryptedData" => scheme = None,
+                "EncryptionMethod" => {
+                    scheme =
+                        attr_value(&e, "Algorithm").map(|algorithm| match algorithm.as_str() {
                             "http://www.idpf.org/2008/embedding" => ObfuscationScheme::Idpf,
                             "http://ns.adobe.com/pdf/enc#RC" => ObfuscationScheme::Adobe,
                             _ => ObfuscationScheme::Unsupported,
-                        }
-                    });
+                        });
                 }
-                b"CipherReference" => {
-                    if let (Some(scheme), Some(uri)) = (scheme, attr_value(&e, b"URI")) {
+                "CipherReference" => {
+                    if let (Some(scheme), Some(uri)) = (scheme, attr_value(&e, "URI")) {
                         if out.len() < MAX_ENCRYPTED_ENTRIES {
                             // URIs are container-root-relative, possibly
                             // percent-encoded; normalize like any href.

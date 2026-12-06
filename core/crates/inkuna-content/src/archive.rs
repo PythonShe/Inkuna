@@ -1,11 +1,12 @@
 //! Archive helpers: every read out of the zip goes through here so the
 //! per-entry decompression budgets are impossible to bypass.
 
+use std::borrow::Cow;
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
-use crate::ContentError;
+use crate::{decode_xml, ContentError};
 
 /// Per-entry decompression budget for the XML parts import cannot do
 /// without: `container.xml`, the OPF, the nav doc, the NCX. A zip entry's
@@ -78,10 +79,20 @@ fn read_entry_capped(
     // Cap first, decode second. The capped prefix routinely ends inside a
     // multi-byte character — for CJK content that is the normal case, not
     // an exotic one — and that must surface as the cap rejection it is,
-    // not as invalid UTF-8, because the shells route on the variant.
+    // not as a decode problem, because the shells route on the variant.
     check_cap(buf.len(), cap, name)?;
-    String::from_utf8(buf)
-        .map_err(|e| ContentError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, e)))
+    match decode_xml(&buf) {
+        Cow::Owned(text) => Ok(text),
+        // Already UTF-8: the borrowed text is `buf` minus any leading BOM,
+        // so reuse the buffer rather than copy a possibly multi-MB part.
+        Cow::Borrowed(text) => {
+            let bom_len = buf.len() - text.len();
+            buf.drain(..bom_len);
+            String::from_utf8(buf).map_err(|e| {
+                ContentError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+            })
+        }
+    }
 }
 
 /// Reads one package-root-relative binary entry — cover art at import,

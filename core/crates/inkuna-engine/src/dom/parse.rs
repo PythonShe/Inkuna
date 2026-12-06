@@ -44,16 +44,23 @@ const MAX_PARSE_ERRORS: u32 = 128;
 /// One open element: its lowercased local name for end-tag matching, and
 /// its arena node — `None` when the element was flattened at [`MAX_DEPTH`].
 struct Open {
-    local: Vec<u8>,
+    local: String,
     node: Option<NodeId>,
 }
 
 /// Parses one XHTML resource into an arena [`Document`].
 ///
+/// The bytes are transcoded to UTF-8 first (BOM, then the XML
+/// declaration's `encoding`, else UTF-8): quick-xml only accepts UTF-8,
+/// and a UTF-16, Latin-1 or Shift_JIS chapter must still lay out.
+///
 /// Fails closed — [`EngineError::UnsupportedContent`] — only when no root
 /// element is decodable at all; anything milder recovers or truncates.
 pub fn parse(xhtml: &[u8]) -> Result<Document, EngineError> {
-    let mut reader = Reader::from_reader(xhtml);
+    let xhtml = inkuna_content::decode_xml(xhtml);
+    // `from_str` pins the reader to UTF-8, so the now-stale
+    // `encoding="..."` the transcoded document still declares is inert.
+    let mut reader = Reader::from_str(&xhtml);
     let config = reader.config_mut();
     config.check_end_names = false;
     config.allow_dangling_amp = true;
@@ -76,17 +83,13 @@ pub fn parse(xhtml: &[u8]) -> Result<Document, EngineError> {
                 }
             }
             Ok(Event::Text(t)) => {
-                if let Ok(text) = t.decode() {
-                    if b.text(&text) {
-                        break;
-                    }
+                if b.text(&t) {
+                    break;
                 }
             }
             Ok(Event::CData(t)) => {
-                if let Ok(text) = std::str::from_utf8(&t) {
-                    if b.text(text) {
-                        break;
-                    }
+                if b.text(&t) {
+                    break;
                 }
             }
             Ok(Event::GeneralRef(r)) => {
@@ -164,7 +167,7 @@ impl Builder {
         let empty = empty || is_void(&local);
 
         if self.style_text.is_some() {
-            if local != b"body" {
+            if local != "body" {
                 return false; // markup inside <style> is not CSS; drop it
             }
             // Recovery: an unclosed <style> reached <body>. Keep the CSS
@@ -173,18 +176,18 @@ impl Builder {
             self.head_depth = 0;
         }
         if self.skip_depth > 0 {
-            if !empty && matches!(local.as_slice(), b"script" | b"template") {
+            if !empty && matches!(local.as_str(), "script" | "template") {
                 self.skip_depth += 1;
             }
             return false;
         }
-        if matches!(local.as_slice(), b"script" | b"template") {
+        if matches!(local.as_str(), "script" | "template") {
             if !empty {
                 self.skip_depth = 1;
             }
             return false;
         }
-        if local == b"style" {
+        if local == "style" {
             if empty {
                 return false;
             }
@@ -195,12 +198,12 @@ impl Builder {
             return false;
         }
         if self.head_depth > 0 {
-            if local == b"body" {
+            if local == "body" {
                 // Recovery: <body> always exits head state, even when an
                 // unbalanced tag left the counter above zero.
                 self.head_depth = 0;
             } else {
-                if local == b"link" {
+                if local == "link" {
                     self.link(e);
                 }
                 if !empty {
@@ -209,7 +212,7 @@ impl Builder {
                 return false;
             }
         }
-        if local == b"head" {
+        if local == "head" {
             if !empty {
                 self.head_depth = 1;
             }
@@ -228,7 +231,7 @@ impl Builder {
             while self
                 .stack
                 .last()
-                .is_some_and(|open| implied.iter().any(|name| open.local == name.as_bytes()))
+                .is_some_and(|open| implied.contains(&open.local.as_str()))
             {
                 self.stack.pop();
             }
@@ -255,7 +258,7 @@ impl Builder {
             // an id here still anchors, at that ancestor. The ancestor
             // is looked up only when there IS an id, so the common
             // deep-junk element costs nothing but its name.
-            if let Some(id) = attr(e, b"id") {
+            if let Some(id) = attr(e, "id") {
                 if let Some(parent) = self.current_parent() {
                     self.anchors.push((id, parent));
                 }
@@ -294,13 +297,13 @@ impl Builder {
     }
 
     /// Handles an end tag.
-    fn end(&mut self, local: &[u8]) {
+    fn end(&mut self, local: &str) {
         let local = local.to_ascii_lowercase();
         if self.style_text.is_some() {
-            if local == b"style" {
+            if local == "style" {
                 self.flush_style();
                 self.head_depth = self.head_depth.saturating_sub(1);
-            } else if local == b"head" {
+            } else if local == "head" {
                 // Recovery: an unclosed <style> reached </head>. Keep the
                 // CSS captured so far and exit head state entirely.
                 self.flush_style();
@@ -309,13 +312,13 @@ impl Builder {
             return;
         }
         if self.skip_depth > 0 {
-            if matches!(local.as_slice(), b"script" | b"template") {
+            if matches!(local.as_str(), "script" | "template") {
                 self.skip_depth -= 1;
             }
             return;
         }
         if self.head_depth > 0 {
-            if local == b"head" {
+            if local == "head" {
                 // </head> exits head state even when an unbalanced tag
                 // left the counter above one.
                 self.head_depth = 0;
@@ -405,14 +408,14 @@ impl Builder {
     /// Captures a `<link rel="stylesheet" href>` (any case; `type` is
     /// ignored) as a linked stylesheet source.
     fn link(&mut self, e: &BytesStart) {
-        let is_stylesheet = attr(e, b"rel").is_some_and(|rel| {
+        let is_stylesheet = attr(e, "rel").is_some_and(|rel| {
             rel.split_ascii_whitespace()
                 .any(|word| word.eq_ignore_ascii_case("stylesheet"))
         });
         if !is_stylesheet {
             return;
         }
-        if let Some(href) = attr(e, b"href") {
+        if let Some(href) = attr(e, "href") {
             self.stylesheets.push(StylesheetSource::Linked(href));
         }
     }
@@ -420,12 +423,12 @@ impl Builder {
     /// Extracts the honored attributes of one element.
     fn element_data(&self, e: &BytesStart, name: ElementName) -> ElementData {
         let href = match name {
-            ElementName::A => attr(e, b"href"),
-            ElementName::Img => attr(e, b"src"),
-            ElementName::Image => attr(e, b"href").or_else(|| attr(e, b"src")),
+            ElementName::A => attr(e, "href"),
+            ElementName::Img => attr(e, "src"),
+            ElementName::Image => attr(e, "href").or_else(|| attr(e, "src")),
             _ => None,
         };
-        let dir_rtl = attr(e, b"dir").and_then(|dir| {
+        let dir_rtl = attr(e, "dir").and_then(|dir| {
             if dir.eq_ignore_ascii_case("rtl") {
                 Some(true)
             } else if dir.eq_ignore_ascii_case("ltr") {
@@ -436,10 +439,10 @@ impl Builder {
         });
         ElementData {
             name,
-            class: attr(e, b"class").map(Into::into),
-            id: attr(e, b"id").map(Into::into),
-            lang: attr(e, b"lang").map(Into::into),
-            style_attr: attr(e, b"style").map(Into::into),
+            class: attr(e, "class").map(Into::into),
+            id: attr(e, "id").map(Into::into),
+            lang: attr(e, "lang").map(Into::into),
+            style_attr: attr(e, "style").map(Into::into),
             href: href.map(Into::into),
             dir_rtl,
         }
@@ -449,7 +452,7 @@ impl Builder {
 /// An attribute value by lowercase local name (so `xml:lang` matches
 /// `lang`), entity-normalized, budgeted to [`MAX_ATTR_BYTES`] on a char
 /// boundary.
-fn attr(e: &BytesStart, name: &[u8]) -> Option<String> {
+fn attr(e: &BytesStart, name: &str) -> Option<String> {
     e.attributes().flatten().find_map(|a| {
         if !a.key.local_name().as_ref().eq_ignore_ascii_case(name) {
             return None;
@@ -474,23 +477,23 @@ fn truncate_boundary(text: &str, max: usize) -> &str {
 
 /// The HTML void elements: no end tag exists even when the start tag is
 /// written without `/>` (EPUB XHTML is HTML-flavored in practice).
-fn is_void(local: &[u8]) -> bool {
+fn is_void(local: &str) -> bool {
     matches!(
         local,
-        b"area"
-            | b"base"
-            | b"br"
-            | b"col"
-            | b"embed"
-            | b"hr"
-            | b"img"
-            | b"input"
-            | b"link"
-            | b"meta"
-            | b"param"
-            | b"source"
-            | b"track"
-            | b"wbr"
+        "area"
+            | "base"
+            | "br"
+            | "col"
+            | "embed"
+            | "hr"
+            | "img"
+            | "input"
+            | "link"
+            | "meta"
+            | "param"
+            | "source"
+            | "track"
+            | "wbr"
     )
 }
 
@@ -503,24 +506,24 @@ fn is_void(local: &[u8]) -> bool {
 /// close both). Well-formed XHTML writes every end tag, so every one of
 /// these elements is already popped by its own end tag and this rule is
 /// a no-op there.
-fn implied_close_set(local: &[u8]) -> &'static [&'static str] {
+fn implied_close_set(local: &str) -> &'static [&'static str] {
     match local {
-        b"p" => &["p"],
-        b"li" => &["li", "p"],
-        b"dd" | b"dt" => &["dd", "dt", "p"],
-        b"option" => &["option"],
-        b"optgroup" => &["optgroup", "option"],
-        b"rt" | b"rp" => &["rt", "rp"],
-        b"td" | b"th" => &["td", "th", "p"],
-        b"tr" => &["tr", "td", "th", "p"],
-        b"thead" | b"tbody" | b"tfoot" => &["thead", "tbody", "tfoot", "tr", "td", "th", "p"],
+        "p" => &["p"],
+        "li" => &["li", "p"],
+        "dd" | "dt" => &["dd", "dt", "p"],
+        "option" => &["option"],
+        "optgroup" => &["optgroup", "option"],
+        "rt" | "rp" => &["rt", "rp"],
+        "td" | "th" => &["td", "th", "p"],
+        "tr" => &["tr", "td", "th", "p"],
+        "thead" | "tbody" | "tfoot" => &["thead", "tbody", "tfoot", "tr", "td", "th", "p"],
         _ => &[],
     }
 }
 
 /// Interns an element's lowercased local name via the shared mapping.
-fn element_name(local: &[u8]) -> ElementName {
-    ElementName::from_tag(&String::from_utf8_lossy(local))
+fn element_name(local: &str) -> ElementName {
+    ElementName::from_tag(local)
 }
 
 /// Resolves an entity-reference event: character references, the XML
@@ -531,13 +534,11 @@ fn resolve_ref(r: &quick_xml::events::BytesRef) -> String {
     if let Ok(Some(ch)) = r.resolve_char_ref() {
         return ch.to_string();
     }
-    if let Ok(name) = r.decode() {
-        if let Some(resolved) = quick_xml::escape::resolve_predefined_entity(&name)
-            .or_else(|| quick_xml::escape::resolve_html5_entity(&name))
-        {
-            return resolved.to_string();
-        }
-        return format!("&{name};");
+    let name: &str = r;
+    if let Some(resolved) = quick_xml::escape::resolve_predefined_entity(name)
+        .or_else(|| quick_xml::escape::resolve_html5_entity(name))
+    {
+        return resolved.to_string();
     }
-    String::new()
+    format!("&{name};")
 }

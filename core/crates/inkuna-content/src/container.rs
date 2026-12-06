@@ -15,8 +15,8 @@ pub(crate) fn rootfile_path(container_xml: &str) -> Result<String, ContentError>
     let mut buf = Vec::new();
     loop {
         match reader.read_event_into(&mut buf) {
-            Ok(Event::Start(e)) | Ok(Event::Empty(e)) if e.local_name().as_ref() == b"rootfile" => {
-                if let Some(path) = attr_value(&e, b"full-path") {
+            Ok(Event::Start(e)) | Ok(Event::Empty(e)) if e.local_name().as_ref() == "rootfile" => {
+                if let Some(path) = attr_value(&e, "full-path") {
                     return Ok(path);
                 }
             }
