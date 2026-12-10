@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.inkuna.android.R
 import app.inkuna.android.model.PlaceholderLibrary
+import app.inkuna.android.ui.LaunchPerf
 import app.inkuna.android.ui.nav.Destination
 import app.inkuna.android.ui.nav.InkFragment
 import app.inkuna.android.ui.settings.SettingsSheetFragment
@@ -149,6 +150,7 @@ class TonightFragment : InkFragment() {
             // Time to content for startup benchmarks and Android vitals: the
             // first frame after the shelf answered, not the first frame.
             view?.post { activity?.reportFullyDrawn() }
+            LaunchPerf.contentReady()
         }
     }
 

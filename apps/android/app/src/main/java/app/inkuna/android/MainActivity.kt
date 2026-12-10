@@ -13,6 +13,7 @@ import androidx.lifecycle.withStarted
 import app.inkuna.android.debug.ParityDigestRunner
 import app.inkuna.android.model.AppSettings
 import app.inkuna.android.reminder.EveningReminder
+import app.inkuna.android.ui.LaunchPerf
 import app.inkuna.android.ui.nav.Destination
 import app.inkuna.android.ui.nav.NavContainer
 import app.inkuna.android.ui.nav.Navigator
@@ -30,6 +31,7 @@ class MainActivity : AppCompatActivity(), Navigator.Host {
     private var ready = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        LaunchPerf.appLaunched()
         super.onCreate(savedInstanceState)
         if (BuildConfig.DEBUG && intent.getBooleanExtra("inkuna.parityDigest", false)) {
             lifecycleScope.launch {

@@ -81,6 +81,7 @@ if [[ $seed -eq 1 ]]; then
 fi
 
 adb shell rm -rf "$media"
+adb logcat -c
 status=0
 instrument "$class" || status=$?
 
@@ -88,6 +89,9 @@ instrument "$class" || status=$?
 mkdir -p "$out"
 adb pull "$media/." "$out/" >/dev/null
 find "$out" \( -name '*.perfetto-trace' -o -name 'temporaryScript_*' \) -delete
+# The app's launch marks (ui/LaunchPerf.kt), one pair per cold process in
+# the run; run --class ShellBenchmarks#startupCold for startup alone.
+adb logcat -d -s InkunaPerf:I | grep -oE '(launch_to_app_ms|launch_to_content_ms)=[0-9]+' >"$out/launch.txt" || true
 
 json=$(find "$out" -name '*benchmarkData.json' | head -1)
 if [[ -z "$json" ]]; then
