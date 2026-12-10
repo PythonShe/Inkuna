@@ -13,6 +13,7 @@ val keyProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+val profileSource = findProperty("inkunaProfileSource") == "true"
 val inkunaAbis = (findProperty("inkunaAbis") as String? ?: "arm64-v8a,x86_64")
     .split(",")
     .map(String::trim)
@@ -118,6 +119,14 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".bench"
             matchingFallbacks += listOf("release")
+            // scripts/android-baseline-profile.sh builds with
+            // -PinkunaProfileSource=true: a profile must name source classes
+            // and methods, and R8's renamed ones match nothing in the next
+            // release build (R8 rewrites the profile when it minifies).
+            if (profileSource) {
+                isMinifyEnabled = false
+                isShrinkResources = false
+            }
         }
     }
 
@@ -150,6 +159,9 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.13.0")
     implementation("androidx.fragment:fragment-ktx:1.9.1")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
+    // Installs app/src/main/baseline-prof.txt on sideloaded installs, which
+    // get no Play cloud profile (scripts/android-baseline-profile.sh).
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1")
     implementation("androidx.datastore:datastore-preferences:1.3.0")
