@@ -64,7 +64,9 @@ max heap halves on the library and drops a third in the reader, warm start
 reaches first frame in about 30 ms, and frame CPU medians hold or improve
 everywhere. The single-run tails above were partly host noise; controlled,
 Compose's CJK P99 read about 15 ms, which Views matches rather than halves.
-Cold start to first frame is 15-30 ms slower on Views and is open.
+Cold start shows content sooner (344 against 398 ms to full display);
+the Views shell's later first-frame figure is its deliberate launch hold,
+not slower work, since Compose's first frame was the empty window.
 Before/after numbers from the `apps/android/benchmark` macrobenchmarks:
 `docs/repertoire/plans/2026-12-10-android-views-rewrite/plan.md`.
 

@@ -131,10 +131,15 @@ runs; P90/P99 within about 2x of each other are within this host's noise.
 - Frame CPU P50 is at parity or better in every scenario; tails follow the
   host's bursts more than the shell (Compose's Latin P90 read 13 ms in both
   its runs, Views' in one of two).
-- Cold start is the one regression: Views draws its first frame 15-30 ms
-  later (192-206 ms here, 179 ms at step 7, against Compose's 159-166 ms),
-  though it reaches full display sooner. Not yet traced; the next startup
-  work starts there.
+- Cold start TTID is not like for like. Compose set no content view until
+  settings loaded, so its "first frame" was the empty window background;
+  Views holds the first frame (an `OnPreDrawListener` in `MainActivity`,
+  like the iOS launch screen) until the start screen is built, so its first
+  frame is content. Removing only the hold from the same build
+  (`results/cold-start-hold/`, interleaved twice) gives TTID 139 / 146 ms
+  against 193 / 193 ms with it, below Compose's 159 ms, with TTFD unchanged
+  (328-377 ms). The hold stays: content on screen, which TTFD measures,
+  arrives sooner than on Compose (344 against 398 ms).
 - Release APK (arm64-v8a + x86_64): 107.78 MB on Compose, 107.82 MB on
   Views with the profile. Dex shrinks 3.56 to 2.60 MB; Material Components
   and AppCompat resources add 0.93 MB; fonts and the Rust core dominate
