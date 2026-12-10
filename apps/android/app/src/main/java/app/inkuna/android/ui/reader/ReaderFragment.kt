@@ -462,6 +462,10 @@ class ReaderFragment : InkFragment() {
         private var events: Job? = null
         private var toastJob: Job? = null
 
+        /** Set when the view goes; callbacks from work that outlives it
+         *  (a queued bookmark write) must not touch it. */
+        private var disposed = false
+
         private val pager: ReaderPagerLayout
         private val veil = View(context)
         private val footer = TextView(context).apply { textStyle(InkText.caption) }
@@ -712,7 +716,10 @@ class ReaderFragment : InkFragment() {
             }
             val count = book.session.positionCount().coerceAtLeast(1u)
             val progression = book.session.positionOf(coordinate).toDouble() / count.toDouble()
+            // The write is queued behind other core writes and may land after
+            // the view is gone; the bookmark still saves, the feedback skips.
             viewModel.addBookmark(coordinate, progression) {
+                if (disposed) return@addBookmark
                 view.inkHaptic(HapticFeedbackConstants.CONFIRM)
                 showToast(ReaderToast.BookmarkPlaced)
             }
@@ -721,6 +728,7 @@ class ReaderFragment : InkFragment() {
         fun notifyLinkFailed() = showToast(ReaderToast.LinkFailed)
 
         private fun showToast(message: ReaderToast) {
+            if (disposed) return
             val placed = message == ReaderToast.BookmarkPlaced
             toast.show(
                 getString(if (placed) R.string.reader_bookmark_placed else R.string.reader_link_failed),
@@ -769,6 +777,7 @@ class ReaderFragment : InkFragment() {
         }
 
         fun dispose() {
+            disposed = true
             events?.cancel()
             toastJob?.cancel()
             host?.selection?.clear()
