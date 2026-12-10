@@ -144,3 +144,56 @@ runs; P90/P99 within about 2x of each other are within this host's noise.
   Views with the profile. Dex shrinks 3.56 to 2.60 MB; Material Components
   and AppCompat resources add 0.93 MB; fonts and the Rust core dominate
   both.
+
+## UIKit parity
+
+The goal is the iOS UIKit shell's performance, so both shells run the same
+interactions on the same Mac: `apps/ios/Benchmarks` (XCUITest, Release
+build, iPhone 18 Pro Max simulator, seeded with the byte-identical 78 books
+the Android benchmark app imports) mirrors `apps/android/benchmark`
+scenario for scenario. `scripts/shell-parity.py` puts them on one scale.
+Two interleaved rounds (iOS, Android, iOS, Android) under the host's usual
+competing load (mean 1-2.7 cores); each cell is the cleaner round. Raw data:
+`apps/ios/benchmark-results/ios-p1`, `-p2`,
+`apps/android/benchmark/results/android-p1`, `-p2`.
+
+The simulator reports no hitch metrics (XCTest does that on devices only)
+and refreshes at 60 Hz, so the iOS app measures its own frames
+(`PerfSignposts`: a display link per animation interval, late frames and
+their time past the deadline). A display link sees main-thread hitches
+only; Android's frameOverrunMs covers the whole pipeline, so the
+comparison leans against Android. Android is shown against its real 120 Hz
+deadline and against a 60 Hz one to match the simulator.
+
+| Scenario, median per iteration | Android, 120 Hz deadline | Android, 60 Hz deadline | iOS, 60 Hz |
+|---|---|---|---|
+| Library scroll, 6 flings | 1 late frame, 0.2 ms | 0 late | 1 late, 26.2 ms |
+| Tab switch, 8 switches | 5 late, 178.5 ms | 4 late, 161.8 ms | 1 late, 29.0 ms |
+| Detail push/pop, 3 rounds | 0 late | 0 late | 0 late |
+| Page turns, Latin, 15 | 0 late | 0 late | 0 late |
+| Page turns, CJK, 15 | 6 late, 19.6 ms | 0 late | 0 late |
+
+| Startup, median ms from process start | to app code | to content | content minus app code |
+|---|---|---|---|
+| Android (34 cold launches) | 30 | 284 | 244 |
+| iOS simulator (11 cold launches) | 1881 | 2305 | 449 |
+
+- Scrolling, push/pop and page turns, CJK included, meet a 60 Hz deadline
+  on both shells; at its own 120 Hz Android misses a handful of CJK frames
+  by about 3 ms each.
+- Tab switch: both shells spend one long frame building the Library on
+  its first visit in a process (Android 53-57 ms of UI-thread CPU; iOS a
+  46-62 ms frame). Android also overruns the frame after it while its
+  pipeline drains, which a display link does not see. Every other late
+  frame in the Android runs is scattered across iterations, which is the
+  host's noise. Building the Library view ahead of its first visit would
+  remove the spike on both shells.
+- Startup: from the app's first code to content, Android takes 244 ms and
+  iOS 449 ms. Before that, the simulator's loader (dyld_sim) spends
+  1.2-1.9 s on Inkuna, against 175 ms for an empty UIKit app on the same
+  simulator; a device resolves that from cached launch closures, so the
+  simulator's total is not a phone's.
+- What this cannot show: either shell on a phone. Run both suites on
+  comparable physical devices for absolute numbers; XCTest then also
+  reports Apple's own hitch metrics for the iOS intervals.
+

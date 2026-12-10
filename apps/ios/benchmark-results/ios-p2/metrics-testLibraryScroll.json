@@ -1,0 +1,96 @@
+[
+  {
+    "testIdentifier" : "ShellBenchmarks/testLibraryScroll()",
+    "testIdentifierURL" : "test://com.apple.xcode/Inkuna/InkunaBenchmarks/ShellBenchmarks/testLibraryScroll",
+    "testRuns" : [
+      {
+        "device" : {
+          "deviceId" : "A973A201-595C-4C36-905D-D45774A34804",
+          "deviceName" : "iPhone 18 Pro Max"
+        },
+        "metrics" : [
+          {
+            "baselineAverage" : 0,
+            "baselineName" : "",
+            "displayName" : "Absolute Memory Physical (ios)",
+            "identifier" : "com.apple.dt.XCTMetric_Memory-app.inkuna.ios.physical_absolute",
+            "maxPercentRegression" : 10,
+            "maxPercentRelativeStandardDeviation" : 10,
+            "maxRegression" : 0,
+            "maxStandardDeviation" : 10,
+            "measurements" : [
+              54938.24,
+              46008.96,
+              46287.488,
+              46123.648,
+              45845.12
+            ],
+            "polarity" : "prefers smaller",
+            "unitOfMeasurement" : "kB"
+          },
+          {
+            "baselineAverage" : 0,
+            "baselineName" : "",
+            "displayName" : "Memory Physical (ios)",
+            "identifier" : "com.apple.dt.XCTMetric_Memory-app.inkuna.ios.physical",
+            "maxPercentRegression" : 10,
+            "maxPercentRelativeStandardDeviation" : 10,
+            "maxRegression" : 0,
+            "maxStandardDeviation" : 10,
+            "measurements" : [
+              54938.24,
+              46008.96,
+              46287.488,
+              46123.648,
+              45845.12
+            ],
+            "polarity" : "prefers smaller",
+            "unitOfMeasurement" : "kB"
+          },
+          {
+            "baselineAverage" : 0,
+            "baselineName" : "",
+            "displayName" : "Memory Peak Physical (ios)",
+            "identifier" : "com.apple.dt.XCTMetric_Memory-app.inkuna.ios.physical_peak",
+            "maxPercentRegression" : 10,
+            "maxPercentRelativeStandardDeviation" : 10,
+            "maxRegression" : 0,
+            "maxStandardDeviation" : 10,
+            "measurements" : [
+              57133.696,
+              56380.032,
+              56330.88,
+              56363.648,
+              54151.784
+            ],
+            "polarity" : "prefers smaller",
+            "unitOfMeasurement" : "kB"
+          },
+          {
+            "baselineAverage" : 0,
+            "baselineName" : "",
+            "displayName" : "Duration (Scroll_DraggingAndDeceleration)",
+            "identifier" : "com.apple.dt.XCTMetric_OSSignpost-Scroll_DraggingAndDeceleration.duration",
+            "maxPercentRegression" : 10,
+            "maxPercentRelativeStandardDeviation" : 10,
+            "maxRegression" : 0,
+            "maxStandardDeviation" : 10,
+            "measurements" : [
+              2.566642334,
+              2.58330175,
+              2.5665092080000003,
+              2.5823252080000003,
+              2.5660659580000003
+            ],
+            "polarity" : "prefers smaller",
+            "unitOfMeasurement" : "s"
+          }
+        ],
+        "testPlanConfiguration" : {
+          "configurationId" : "1",
+          "configurationName" : "Test Scheme Action"
+        }
+      }
+    ]
+  }
+]

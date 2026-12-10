@@ -1,0 +1,39 @@
+[
+  {
+    "testIdentifier" : "ShellBenchmarks/testTabSwitch()",
+    "testIdentifierURL" : "test://com.apple.xcode/Inkuna/InkunaBenchmarks/ShellBenchmarks/testTabSwitch",
+    "testRuns" : [
+      {
+        "device" : {
+          "deviceId" : "A973A201-595C-4C36-905D-D45774A34804",
+          "deviceName" : "iPhone 18 Pro Max"
+        },
+        "metrics" : [
+          {
+            "baselineAverage" : 0,
+            "baselineName" : "",
+            "displayName" : "Duration (TabSwitch)",
+            "identifier" : "com.apple.dt.XCTMetric_OSSignpost-TabSwitch.duration",
+            "maxPercentRegression" : 10,
+            "maxPercentRelativeStandardDeviation" : 10,
+            "maxRegression" : 0,
+            "maxStandardDeviation" : 10,
+            "measurements" : [
+              0.099048125,
+              0.082596917,
+              0.116047125,
+              0.08293175,
+              0.099434042
+            ],
+            "polarity" : "prefers smaller",
+            "unitOfMeasurement" : "s"
+          }
+        ],
+        "testPlanConfiguration" : {
+          "configurationId" : "1",
+          "configurationName" : "Test Scheme Action"
+        }
+      }
+    ]
+  }
+]

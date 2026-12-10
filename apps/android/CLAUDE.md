@@ -32,6 +32,9 @@ amendment 2026-12-10); `benchmark/results/` holds the before and after runs.
   numbers (startup, library scroll, tab switch, detail push/pop, reader
   page turns) or beat them; record the numbers in the commit body.
 - Compose does not come back, not even for one screen.
+- The iOS shell runs the same scenarios (`apps/ios/Benchmarks`);
+  `../../scripts/shell-parity.py` compares the two. `ui/LaunchPerf.kt`
+  logs the launch marks that comparison reads.
 
 ## Architecture
 

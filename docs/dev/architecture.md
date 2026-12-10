@@ -64,6 +64,10 @@ max heap halves on the library and drops a third in the reader, warm start
 reaches first frame in about 30 ms, and frame CPU medians hold or improve
 everywhere. The single-run tails above were partly host noise; controlled,
 Compose's CJK P99 read about 15 ms, which Views matches rather than halves.
+Against the iOS shell, run through mirrored suites on the same Mac,
+scrolling, push/pop and page turns meet a 60 Hz deadline on both, and
+Android reaches content from its first code in 244 ms against iOS's 449
+(simulator; no device numbers yet).
 Cold start shows content sooner (344 against 398 ms to full display);
 the Views shell's later first-frame figure is its deliberate launch hold,
 not slower work, since Compose's first frame was the empty window.
