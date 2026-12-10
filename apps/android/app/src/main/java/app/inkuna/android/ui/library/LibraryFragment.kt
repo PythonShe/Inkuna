@@ -177,6 +177,9 @@ class LibraryFragment : InkFragment() {
         search = null
         segments = null
         viewMode = null
+        // The adapter outlives the view on the back stack; detaching lets
+        // RecyclerView drop its holders, which pin the old view tree.
+        list?.adapter = null
         list = null
     }
 

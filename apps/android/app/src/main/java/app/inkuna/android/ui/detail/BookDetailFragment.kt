@@ -113,6 +113,9 @@ class BookDetailFragment : InkFragment() {
     }
 
     override fun onDestroyView() {
+        // The adapter outlives the view on the back stack; detaching lets
+        // RecyclerView drop its holders, which pin the old view tree.
+        (view as? RecyclerView)?.adapter = null
         super.onDestroyView()
         header = null
     }
