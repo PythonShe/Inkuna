@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The activity's fragment container. -->
+    <item name="nav_host" type="id" />
+    <!-- The tab scaffold's content container. -->
+    <item name="main_tab_content" type="id" />
+    <!-- View tag holding a view's live-palette binding (bindPalette). -->
+    <item name="ink_palette_binding" type="id" />
+    <!-- Navigator transition keys handed to Fragment.onCreateAnimator;
+         never loaded as resources. -->
+    <item name="nav_push_enter" type="id" />
+    <item name="nav_push_exit" type="id" />
+    <item name="nav_pop_enter" type="id" />
+    <item name="nav_pop_exit" type="id" />
+    <item name="nav_fade_in" type="id" />
+    <item name="nav_fade_out" type="id" />
+    <!-- Custom accessibility action: a book tile's long-press menu. -->
+    <item name="a11y_book_actions" type="id" />
+</resources>

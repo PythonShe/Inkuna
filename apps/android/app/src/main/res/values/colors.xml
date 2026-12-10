@@ -2,4 +2,26 @@
 <resources>
     <!-- bg-app (paper-1): launch window background, day -->
     <color name="bg_app">#F6F1E8</color>
+
+    <!--
+      The day palette's roles that Material Components read through theme
+      attributes (switches, the time picker, dialogs). Views read the live
+      palette from InkPalette; these exist only for widgets that take their
+      colors from the theme. They mirror InkPalette.Day, and values-night
+      mirrors InkPalette.Night: the per-app night qualifier follows the
+      reading theme, so the right set is always in force.
+    -->
+    <color name="ink_bg_surface">#FBF8F2</color>
+    <color name="ink_bg_raised">#FFFEFA</color>
+    <color name="ink_bg_recessed">#EFE7D9</color>
+    <color name="ink_text_display">#241F17</color>
+    <color name="ink_text_body">#2C261D</color>
+    <color name="ink_text_secondary">#60584C</color>
+    <color name="ink_text_tertiary">#70675B</color>
+    <color name="ink_accent_fill">#8F6829</color>
+    <color name="ink_accent_text">#7F5A1E</color>
+    <color name="ink_accent_ink">#FBF8F2</color>
+    <color name="ink_accent_soft">#1FB4863B</color>
+    <color name="ink_danger">#9C4A38</color>
+    <color name="ink_hairline">#17241F17</color>
 </resources>

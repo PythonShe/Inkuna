@@ -1,5 +1,6 @@
 package app.inkuna.android.ui.theme
 
+import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import app.inkuna.android.R
@@ -13,15 +14,21 @@ import app.inkuna.android.R
 enum class ReadingTheme(
     @param:StringRes val nameRes: Int,
     @param:StringRes val subtitleRes: Int,
-    val background: Color,
-    val foreground: Color,
+    @param:ColorInt val backgroundArgb: Int,
+    @param:ColorInt val foregroundArgb: Int,
     val isNight: Boolean,
 ) {
-    Paper(R.string.theme_paper, R.string.theme_paper_subtitle, Color(0xFFF4EEE1), Color(0xFF2C261D), isNight = false),
-    Calm(R.string.theme_calm, R.string.theme_calm_subtitle, Color(0xFFEDE3CE), Color(0xFF3A3226), isNight = false),
-    Quiet(R.string.theme_quiet, R.string.theme_quiet_subtitle, Color(0xFF3B3833), Color(0xFFD8D2C6), isNight = true),
-    Moon(R.string.theme_moon, R.string.theme_moon_subtitle, Color(0xFF1D1B16), Color(0xFFE2D9C6), isNight = true);
+    Paper(R.string.theme_paper, R.string.theme_paper_subtitle, 0xFFF4EEE1.toInt(), 0xFF2C261D.toInt(), isNight = false),
+    Calm(R.string.theme_calm, R.string.theme_calm_subtitle, 0xFFEDE3CE.toInt(), 0xFF3A3226.toInt(), isNight = false),
+    Quiet(R.string.theme_quiet, R.string.theme_quiet_subtitle, 0xFF3B3833.toInt(), 0xFFD8D2C6.toInt(), isNight = true),
+    Moon(R.string.theme_moon, R.string.theme_moon_subtitle, 0xFF1D1B16.toInt(), 0xFFE2D9C6.toInt(), isNight = true);
 
     /** Secondary ink on the reading surface (fg at 55%). */
-    val dimmed: Color get() = foreground.copy(alpha = 0.55f)
+    @get:ColorInt
+    val dimmedArgb: Int get() = withAlpha(foregroundArgb, 0.55f)
+
+    // Compose views of the same colors, for the screens not yet on Views.
+    val background: Color get() = Color(backgroundArgb)
+    val foreground: Color get() = Color(foregroundArgb)
+    val dimmed: Color get() = Color(dimmedArgb)
 }

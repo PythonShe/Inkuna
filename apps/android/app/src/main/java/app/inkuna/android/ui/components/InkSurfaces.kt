@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.inkuna.android.ui.stats.hairlineThickness
+import androidx.compose.ui.platform.LocalDensity
 import app.inkuna.android.ui.theme.InkRadius
 import app.inkuna.android.ui.theme.InkSpace
 import app.inkuna.android.ui.theme.InkTheme
@@ -70,6 +70,10 @@ fun GroupCard(content: @Composable () -> Unit) {
         content()
     }
 }
+
+/** True one-pixel hairline, like iOS's 1/displayScale separators. */
+@Composable
+fun hairlineThickness(): Dp = with(LocalDensity.current) { (1f / density).dp }
 
 /** The grouped card's inset hairline, drawn between rows. */
 @Composable

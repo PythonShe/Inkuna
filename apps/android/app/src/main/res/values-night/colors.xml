@@ -2,4 +2,19 @@
 <resources>
     <!-- bg-app, night: keeps night launches from flashing light -->
     <color name="bg_app">#191713</color>
+
+    <!-- InkPalette.Night, for theme-colored Material widgets; see values/. -->
+    <color name="ink_bg_surface">#211E18</color>
+    <color name="ink_bg_raised">#2A261F</color>
+    <color name="ink_bg_recessed">#14120E</color>
+    <color name="ink_text_display">#EEE6D6</color>
+    <color name="ink_text_body">#E2D9C6</color>
+    <color name="ink_text_secondary">#A89D8C</color>
+    <color name="ink_text_tertiary">#948C7D</color>
+    <color name="ink_accent_fill">#D9AE63</color>
+    <color name="ink_accent_text">#D9AE63</color>
+    <color name="ink_accent_ink">#241F17</color>
+    <color name="ink_accent_soft">#24D9AE63</color>
+    <color name="ink_danger">#C07660</color>
+    <color name="ink_hairline">#17EEE6D6</color>
 </resources>

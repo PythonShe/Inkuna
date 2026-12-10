@@ -7,7 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.view.View
 import androidx.core.view.ViewCompat
-import androidx.compose.ui.graphics.toArgb
+import app.inkuna.android.ui.theme.InkPalette
 import app.inkuna.android.ui.theme.ReadingTheme
 import app.inkuna.core.A11yBlock
 import app.inkuna.core.ColorRole
@@ -27,10 +27,10 @@ data class PagePalette(
 ) {
     companion object {
         fun from(theme: ReadingTheme): PagePalette = PagePalette(
-            background = theme.background.toArgb(),
-            text = theme.foreground.toArgb(),
-            secondary = theme.dimmed.toArgb(),
-            link = if (theme.isNight) 0xFFD9AE63.toInt() else 0xFFB4863B.toInt(),
+            background = theme.backgroundArgb,
+            text = theme.foregroundArgb,
+            secondary = theme.dimmedArgb,
+            link = if (theme.isNight) InkPalette.Night.accent else InkPalette.Day.accent,
         )
     }
 }

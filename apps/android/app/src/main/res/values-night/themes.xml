@@ -1,7 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Inkuna" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Inkuna" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/bg_app</item>
+        <!-- Material widgets that read the theme; mirrors InkPalette. -->
+        <item name="colorPrimary">@color/ink_accent_fill</item>
+        <item name="colorOnPrimary">@color/ink_accent_ink</item>
+        <item name="colorPrimaryContainer">@color/ink_accent_soft</item>
+        <item name="colorOnPrimaryContainer">@color/ink_accent_text</item>
+        <item name="colorSecondaryContainer">@color/ink_accent_soft</item>
+        <item name="colorOnSecondaryContainer">@color/ink_accent_text</item>
+        <item name="colorTertiaryContainer">@color/ink_accent_soft</item>
+        <item name="colorOnTertiaryContainer">@color/ink_accent_text</item>
+        <item name="android:colorBackground">@color/bg_app</item>
+        <item name="colorOnBackground">@color/ink_text_body</item>
+        <item name="colorSurface">@color/ink_bg_surface</item>
+        <item name="colorOnSurface">@color/ink_text_body</item>
+        <item name="colorSurfaceVariant">@color/ink_bg_recessed</item>
+        <item name="colorOnSurfaceVariant">@color/ink_text_secondary</item>
+        <item name="colorSurfaceContainerLowest">@color/ink_bg_surface</item>
+        <item name="colorSurfaceContainerLow">@color/ink_bg_surface</item>
+        <item name="colorSurfaceContainer">@color/ink_bg_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/ink_bg_raised</item>
+        <item name="colorSurfaceContainerHighest">@color/ink_bg_raised</item>
+        <item name="colorOutline">@color/ink_text_tertiary</item>
+        <item name="colorOutlineVariant">@color/ink_hairline</item>
+        <item name="colorError">@color/ink_danger</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>
