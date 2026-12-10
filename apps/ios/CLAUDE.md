@@ -15,6 +15,22 @@ xcodebuild -project Inkuna.xcodeproj -scheme Inkuna \
   -destination 'generic/platform=iOS Simulator' build   # must pass
 ```
 
+## Benchmarks
+
+`Benchmarks/` is the `InkunaBenchmarks` UI-test target: the Android
+shell benchmarks (`apps/android/benchmark`) scenario for scenario, run on a
+Release build by `../../scripts/ios-benchmark.sh <label> [--seed]`, results
+in `benchmark-results/`. `../../scripts/shell-parity.py` compares the two
+shells (method and the latest numbers: the Android Views plan,
+`docs/repertoire/plans/2026-12-10-android-views-rewrite/plan.md`).
+
+- `Perf/PerfSignposts.swift` marks what the suite reads: animation
+  intervals (page turn, tab switch, library scroll, push/pop) with a
+  display-link frame summary each, and launch log lines. A new animated
+  interaction worth guarding gets an interval there.
+- The `Inkuna` scheme is declared in `project.yml`: a shared scheme stops
+  Xcode from generating it, and the release workflow archives it.
+
 ## Architecture
 
 - Thin shell: all domain logic goes through the Rust core

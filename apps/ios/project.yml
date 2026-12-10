@@ -183,3 +183,39 @@ targets:
         # inbound document never depends on a provider staying reachable.
         # `ImportFlow` deletes the Inbox copy once the core has its own.
         LSSupportsOpeningDocumentsInPlace: false
+  # Shell benchmarks, the counterpart of apps/android/benchmark: UI tests
+  # driving a release build by what a reader sees, measured with XCTest
+  # metrics. Run through scripts/ios-benchmark.sh, which seeds the library.
+  InkunaBenchmarks:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - Benchmarks
+    dependencies:
+      - target: Inkuna
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.inkuna.ios.benchmarks
+        GENERATE_INFOPLIST_FILE: true
+        TEST_TARGET_NAME: Inkuna
+schemes:
+  # Declared because a shared scheme stops Xcode from generating this one,
+  # which the release workflow archives.
+  Inkuna:
+    build:
+      targets:
+        Inkuna: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+  InkunaBenchmarks:
+    build:
+      targets:
+        Inkuna: all
+        InkunaBenchmarks: [test]
+    test:
+      # Measured like a shipped build, as Android measures its R8 build.
+      config: Release
+      targets:
+        - InkunaBenchmarks

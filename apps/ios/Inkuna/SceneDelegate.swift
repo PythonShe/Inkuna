@@ -67,7 +67,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /// `xcrun simctl launch booted app.inkuna.ios -inkuna.debugScreen reader`
     /// (launch arguments land in the UserDefaults argument domain).
     ///
-    /// `-inkuna.debugImportDocuments YES` first imports every `.epub` found
+    /// `-inkuna.debugImportDocuments YES` first imports every book found
     /// in the app's Documents directory straight through the core, bypassing
     /// the import UI — a scriptable way to seed a library for reader runs
     /// (push files in with `xcrun simctl` and the container path from
@@ -125,14 +125,14 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     private static func debugImportDocuments() async {
         guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
-        let epubs = ((try? FileManager.default.contentsOfDirectory(at: documents, includingPropertiesForKeys: nil)) ?? [])
-            .filter { $0.pathExtension.lowercased() == "epub" }
+        let books = ((try? FileManager.default.contentsOfDirectory(at: documents, includingPropertiesForKeys: nil)) ?? [])
+            .filter { ["epub", "azw3", "azw", "mobi", "txt"].contains($0.pathExtension.lowercased()) }
             .map(\.path)
             .sorted()
-        guard !epubs.isEmpty else { return }
+        guard !books.isEmpty else { return }
         do {
             let bookshelf = try await LibraryStore.shared.library()
-            let outcomes = try await bookshelf.importer().importBatch(paths: epubs, listener: nil)
+            let outcomes = try await bookshelf.importer().importBatch(paths: books, listener: nil)
             print("[inkuna.debug] imported fixtures: \(outcomes)")
         } catch {
             print("[inkuna.debug] fixture import failed: \(error)")
