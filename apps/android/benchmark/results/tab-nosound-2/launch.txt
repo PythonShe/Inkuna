@@ -1,0 +1,10 @@
+launch_to_app_ms=12
+launch_to_content_ms=82
+launch_to_app_ms=38
+launch_to_content_ms=119
+launch_to_app_ms=18
+launch_to_content_ms=122
+launch_to_app_ms=22
+launch_to_content_ms=236
+launch_to_app_ms=19
+launch_to_content_ms=119

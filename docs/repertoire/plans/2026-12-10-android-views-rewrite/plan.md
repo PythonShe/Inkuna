@@ -168,7 +168,7 @@ deadline and against a 60 Hz one to match the simulator.
 | Scenario, median per iteration | Android, 120 Hz deadline | Android, 60 Hz deadline | Android work over a 60 Hz budget | iOS, 60 Hz |
 |---|---|---|---|---|
 | Library scroll, 6 flings | 1 late frame, 0.2 ms | 0 late | 0 late | 1 late, 26.2 ms |
-| Tab switch, 8 switches | 5 late, 178.5 ms | 4 late, 161.8 ms | 3 late, 41.5 ms | 1 late, 29.0 ms |
+| Tab switch, 8 switches | 0 late | 0 late | 0 late | 1 late, 29.0 ms |
 | Detail push/pop, 3 rounds | 0 late | 0 late | 0 late | 0 late |
 | Page turns, Latin, 15 | 0 late | 0 late | 0 late | 0 late |
 | Page turns, CJK, 15 | 6 late, 19.6 ms | 0 late | 2 late, 7.4 ms | 0 late |
@@ -182,24 +182,25 @@ sees, since it leaves out frames that only waited on the emulator's GPU.
 | Android (34 cold launches) | 30 | 284 | 244 |
 | iOS simulator (11 cold launches) | 1881 | 2305 | 449 |
 
-- Scrolling, push/pop and page turns, CJK included, meet a 60 Hz deadline
-  on both shells; at its own 120 Hz Android misses a handful of CJK frames
-  by about 3 ms each.
-- Tab switch: both shells spend one long frame on the Library's first
-  visit in a process. On Android the trace showed what it held: the
-  fragment built on the tap, then cover decodes whose hardware-bitmap
-  allocations (50-230 ms each through the emulator's allocator) held up
-  the render thread. Android now builds the other tabs after Tonight has
-  content, laid out but invisible, so the first visit finds its rows bound
-  and its covers decoded; traces of the tap show no decode, allocation or
-  binding left. The first-visit spike remains in the emulator runs (one
-  frame of 150-280 ms in most iterations, with or without the change, in
-  four interleaved runs: `apps/android/benchmark/results/tab2-*`, with
-  cold start in `start2-*` holding within noise), and in the traces it sits in calls that cannot
-  take that long, a 508x120 texture upload or a vsync request, with the
-  thread shown running throughout: the host taking the emulator's CPU,
-  not app work. Tab-switch parity is therefore unproven either way until
-  both shells run on devices.
+- Scrolling, tab switches, push/pop and page turns, CJK included, meet a
+  60 Hz deadline on both shells; at its own 120 Hz Android misses a
+  handful of CJK frames by about 3 ms each.
+- Tab switch: the first rounds read 4-5 late Android frames, one 150-290
+  ms spike on the Library's first visit in nearly every iteration, with or
+  without code changes (`results/tab2-*`). A system-wide trace placed it:
+  the tap plays the system touch sound, the first one after a launch wakes
+  the host's audio output, and the emulator's audio service runs 150-250
+  ms while every virtual CPU stalls. A phone plays the sound without
+  blocking and the simulator's tab bar plays none, so
+  `scripts/android-benchmark.sh` now turns touch sounds off for a run. The
+  row above is that run (`results/tab-nosound-2`): no late frame at either
+  deadline, worst frame 7.9 ms of CPU, P99 5.2 ms (Compose baseline 12.4).
+  What the app did on that first visit is also gone: MainFragment now
+  builds the other tabs after Tonight has content, laid out but invisible,
+  so the first visit finds its rows bound and covers decoded. Without it
+  (`results/tab-nosound-noprebuild`, same conditions) the first Library
+  frame takes 13-16 ms of CPU, over a 120 Hz frame, and P99 is 12.0 ms.
+  iOS still spends one 46-62 ms frame there.
 - Startup: from the app's first code to content, Android takes 244 ms and
   iOS 449 ms. Before that, the simulator's loader (dyld_sim) spends
   1.2-1.9 s on Inkuna, against 175 ms for an empty UIKit app on the same
