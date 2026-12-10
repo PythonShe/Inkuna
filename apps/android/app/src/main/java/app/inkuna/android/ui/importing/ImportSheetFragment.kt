@@ -121,13 +121,17 @@ class ImportSheetFragment : InkSheetFragment() {
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
         val report = shownReport ?: return
+        // A recreation tears the sheet down too; the report outlives it and
+        // the recreated sheet shows it again.
+        if (isStateSaved || activity?.isChangingConfigurations == true) return
+        // The result before freeing the engine: a delivery waiting for Idle
+        // starts synchronously inside dismiss(), and the listener must still
+        // see which run this report belonged to.
+        parentFragmentManager.setFragmentResult(
+            RESULT_DISMISSED,
+            bundleOf(KEY_CHANGED_LIBRARY to report.changedLibrary),
+        )
         if (ImportEngine.state.value is ImportState.Finished) ImportEngine.dismiss()
-        if (!isStateSaved) {
-            parentFragmentManager.setFragmentResult(
-                RESULT_DISMISSED,
-                bundleOf(KEY_CHANGED_LIBRARY to report.changedLibrary),
-            )
-        }
     }
 
     private inner class ProgressPane(context: Context) : LinearLayout(context) {
