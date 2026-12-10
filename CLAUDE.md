@@ -9,7 +9,7 @@ CJK-aware search) is a core product goal. License AGPL-3.0. Site `inkuna.app`.
 |---|---|---|
 | `core/` | Rust workspace + UniFFI | All non-UI logic: library DB, import, formats, metadata, progress, search, reader layout engine |
 | `apps/ios/` | UIKit + XcodeGen | iOS shell (`app.inkuna.ios`), min iOS 26 |
-| `apps/android/` | Kotlin + Jetpack Compose | Android shell (`app.inkuna.android`), minSdk 33 |
+| `apps/android/` | Kotlin + Android Views | Android shell (`app.inkuna.android`), minSdk 33 |
 | `website/` | Astro (static) + pnpm | Marketing site, Cloudflare Pages |
 | `scripts/` | bash | Core cross-builds, UniFFI bindings, version bumps, icons, parity diff |
 
