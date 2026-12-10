@@ -80,6 +80,14 @@ if [[ $seed -eq 1 ]]; then
   instrument SeedLibrary
 fi
 
+# Every tab tap plays the system touch sound. On the emulator the first one
+# wakes the host's audio output and freezes the VM for 150-250 ms, which
+# lands on the frame after the tap; a phone plays it without blocking, and
+# the iOS simulator's tab bar plays none. Off for the run, then restored.
+sounds=$(adb shell settings get system sound_effects_enabled | tr -d '\r')
+adb shell settings put system sound_effects_enabled 0
+trap 'adb shell settings put system sound_effects_enabled "${sounds:-1}" >/dev/null 2>&1 || true' EXIT
+
 adb shell rm -rf "$media"
 adb logcat -c
 status=0
