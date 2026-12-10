@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Lets macrobenchmark see the target package on API 30+. -->
+    <queries>
+        <package android:name="app.inkuna.android.bench" />
+    </queries>
+
+    <application>
+        <!--
+          Serves the seed shelf to the app under test as content:// URIs,
+          the only scheme its import activity accepts. Lives in this APK's
+          process, which stays up for the whole instrumentation run.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="app.inkuna.android.benchmark.books"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/book_paths" />
+        </provider>
+    </application>
+</manifest>

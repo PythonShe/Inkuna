@@ -18,6 +18,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -36,6 +37,10 @@ class TonightViewModel(application: Application) : AndroidViewModel(application)
          *  the core knows the chapter's range and the reader is inside it;
          *  null falls the caption back to the book-wide percentage. */
         val pagesLeftInChapter: Int? = null,
+        /** The first load has answered, success or failure; the activity
+         *  reports fully drawn on it, which is what startup benchmarks and
+         *  Android vitals measure as time to content. */
+        val loaded: Boolean = false,
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -68,11 +73,13 @@ class TonightViewModel(application: Application) : AndroidViewModel(application)
                     continueReading = rows.firstOrNull(),
                     nightstand = rows.drop(1).take(NIGHTSTAND_CAPACITY),
                     pagesLeftInChapter = pagesLeft,
+                    loaded = true,
                 )
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (failure: Throwable) {
                 Log.w(TAG, "The tonight shelf would not load", failure)
+                _state.update { it.copy(loaded = true) }
             }
         }
     }

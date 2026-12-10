@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "inkuna"
 include(":app")
+include(":benchmark")

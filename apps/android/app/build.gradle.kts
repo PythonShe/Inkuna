@@ -110,6 +110,17 @@ android {
                 "proguard-rules.pro",
             )
         }
+        // Release code (R8, no debuggable) under a separate package, for the
+        // :benchmark macrobenchmarks: profileable from the shell via
+        // src/benchmark/AndroidManifest.xml, debug-signed so it installs
+        // anywhere, and suffixed so seeding its library never touches a dev
+        // install's books.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".bench"
+            matchingFallbacks += listOf("release")
+        }
     }
 
     packaging {

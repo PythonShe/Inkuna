@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,7 @@ fun TonightScreen(
     model: TonightViewModel = viewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    ReportDrawnWhen { state.loaded }
 
     // Progress moves while the reader is open, and imports land from other
     // tabs; coming back must not show last week's hero.
