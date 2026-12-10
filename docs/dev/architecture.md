@@ -65,8 +65,9 @@ reaches first frame in about 30 ms, and frame CPU medians hold or improve
 everywhere. The single-run tails above were partly host noise; controlled,
 Compose's CJK P99 read about 15 ms, which Views matches rather than halves.
 Against the iOS shell, run through mirrored suites on the same Mac,
-scrolling, push/pop and page turns meet a 60 Hz deadline on both, and
-Android reaches content from its first code in 244 ms against iOS's 449
+scrolling, push/pop and page turns meet a 60 Hz deadline on both, the
+first tab switch is not yet shown at parity (its remaining spike is
+emulator stalls), and Android reaches content from its first code in 244 ms against iOS's 449
 (simulator; no device numbers yet).
 Cold start shows content sooner (344 against 398 ms to full display);
 the Views shell's later first-frame figure is its deliberate launch hold,

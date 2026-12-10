@@ -165,13 +165,17 @@ only; Android's frameOverrunMs covers the whole pipeline, so the
 comparison leans against Android. Android is shown against its real 120 Hz
 deadline and against a 60 Hz one to match the simulator.
 
-| Scenario, median per iteration | Android, 120 Hz deadline | Android, 60 Hz deadline | iOS, 60 Hz |
-|---|---|---|---|
-| Library scroll, 6 flings | 1 late frame, 0.2 ms | 0 late | 1 late, 26.2 ms |
-| Tab switch, 8 switches | 5 late, 178.5 ms | 4 late, 161.8 ms | 1 late, 29.0 ms |
-| Detail push/pop, 3 rounds | 0 late | 0 late | 0 late |
-| Page turns, Latin, 15 | 0 late | 0 late | 0 late |
-| Page turns, CJK, 15 | 6 late, 19.6 ms | 0 late | 0 late |
+| Scenario, median per iteration | Android, 120 Hz deadline | Android, 60 Hz deadline | Android work over a 60 Hz budget | iOS, 60 Hz |
+|---|---|---|---|---|
+| Library scroll, 6 flings | 1 late frame, 0.2 ms | 0 late | 0 late | 1 late, 26.2 ms |
+| Tab switch, 8 switches | 5 late, 178.5 ms | 4 late, 161.8 ms | 3 late, 41.5 ms | 1 late, 29.0 ms |
+| Detail push/pop, 3 rounds | 0 late | 0 late | 0 late | 0 late |
+| Page turns, Latin, 15 | 0 late | 0 late | 0 late | 0 late |
+| Page turns, CJK, 15 | 6 late, 19.6 ms | 0 late | 2 late, 7.4 ms | 0 late |
+
+"Work over a 60 Hz budget" is Android's frameDurationCpuMs (UI thread plus
+render thread) past 16.7 ms: the closest match to what the iOS display link
+sees, since it leaves out frames that only waited on the emulator's GPU.
 
 | Startup, median ms from process start | to app code | to content | content minus app code |
 |---|---|---|---|
@@ -181,13 +185,21 @@ deadline and against a 60 Hz one to match the simulator.
 - Scrolling, push/pop and page turns, CJK included, meet a 60 Hz deadline
   on both shells; at its own 120 Hz Android misses a handful of CJK frames
   by about 3 ms each.
-- Tab switch: both shells spend one long frame building the Library on
-  its first visit in a process (Android 53-57 ms of UI-thread CPU; iOS a
-  46-62 ms frame). Android also overruns the frame after it while its
-  pipeline drains, which a display link does not see. Every other late
-  frame in the Android runs is scattered across iterations, which is the
-  host's noise. Building the Library view ahead of its first visit would
-  remove the spike on both shells.
+- Tab switch: both shells spend one long frame on the Library's first
+  visit in a process. On Android the trace showed what it held: the
+  fragment built on the tap, then cover decodes whose hardware-bitmap
+  allocations (50-230 ms each through the emulator's allocator) held up
+  the render thread. Android now builds the other tabs after Tonight has
+  content, laid out but invisible, so the first visit finds its rows bound
+  and its covers decoded; traces of the tap show no decode, allocation or
+  binding left. The first-visit spike remains in the emulator runs (one
+  frame of 150-280 ms in most iterations, with or without the change, in
+  four interleaved runs: `apps/android/benchmark/results/tab2-*`, with
+  cold start in `start2-*` holding within noise), and in the traces it sits in calls that cannot
+  take that long, a 508x120 texture upload or a vsync request, with the
+  thread shown running throughout: the host taking the emulator's CPU,
+  not app work. Tab-switch parity is therefore unproven either way until
+  both shells run on devices.
 - Startup: from the app's first code to content, Android takes 244 ms and
   iOS 449 ms. Before that, the simulator's loader (dyld_sim) spends
   1.2-1.9 s on Inkuna, against 175 ms for an empty UIKit app on the same

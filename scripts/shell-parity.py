@@ -17,6 +17,14 @@ hitches only, on a simulator that refreshes at 60 Hz. Android is therefore
 also shown against a 60 Hz deadline: a frame that overran its 120 Hz slot
 by less than one more refresh would have made a 60 Hz one.
 
+Overrun counts everything after the app's work too: on the emulator a
+frame can wait 150+ ms in eglSwapBuffers on the host GPU's translation,
+and the next frame queues behind it. A display link sees none of that
+(the simulator renders with native Metal). The like-for-like column is
+therefore Android's own work per frame (frameDurationCpuMs: UI thread plus
+RenderThread, still a superset of the main thread iOS's monitor sees)
+against the same 60 Hz budget.
+
 Startup: both shells log launch_to_app_ms (process start to the first app
 code) and launch_to_content_ms (to the first frame with Tonight's content).
 Content minus app is the part each shell's own code owns; the rest is the
@@ -37,6 +45,7 @@ SCENARIOS = [
     ("Page turns, CJK (15)", "readerPageTurnsCjk", "testReaderPageTurnsCjk", "PageTurn", 15),
 ]
 SLOT_120 = 1000 / 120
+SLOT_60 = 1000 / 60
 
 
 def android_frames(run_dir):
@@ -46,16 +55,20 @@ def android_frames(run_dir):
     data = json.loads(found.read_text())
     out = {}
     for bench in data["benchmarks"]:
-        overruns = bench.get("sampledMetrics", {}).get("frameOverrunMs", {}).get("runs")
+        sampled = bench.get("sampledMetrics", {})
+        overruns = sampled.get("frameOverrunMs", {}).get("runs")
         if not overruns:
             continue
+        cpus = sampled.get("frameDurationCpuMs", {}).get("runs") or [[] for _ in overruns]
         rows = []
-        for run in overruns:
+        for run, cpu in zip(overruns, cpus):
             rows.append({
                 "late120": sum(o > 0 for o in run),
                 "hitch120": sum(max(o, 0) for o in run),
                 "late60": sum(o > SLOT_120 for o in run),
                 "hitch60": sum(max(o - SLOT_120, 0) for o in run),
+                "lateCpu": sum(c > SLOT_60 for c in cpu),
+                "hitchCpu": sum(max(c - SLOT_60, 0) for c in cpu),
                 "frames": len(run),
             })
         out[bench["name"]] = rows
@@ -120,15 +133,17 @@ def main():
 
     android = [android_frames(d) for d in args.android]
     print("Frames: median per iteration; late frames, and time past the deadline in ms")
-    print(f"| Scenario | Android, 120 Hz deadline | Android, 60 Hz deadline | iOS sim, 60 Hz |")
-    print("|---|---|---|---|")
+    print("| Scenario | Android overrun, 120 Hz | Android overrun, 60 Hz | Android work over 60 Hz budget | iOS sim, 60 Hz |")
+    print("|---|---|---|---|---|")
     for label, a_name, i_test, i_interval, per in SCENARIOS:
         a = best([run.get(a_name) for run in android], "hitch60")
+        a_cpu = best([run.get(a_name) for run in android], "hitchCpu")
         i = best([ios_frames(d, i_test, i_interval, per) for d in args.ios], "hitch60")
         cell = lambda rows, late, hitch: (
             f"{median(rows, late):.0f} late, {median(rows, hitch):.1f} ms (of {median(rows, 'frames'):.0f})"
             if rows else "-")
-        print(f"| {label} | {cell(a, 'late120', 'hitch120')} | {cell(a, 'late60', 'hitch60')} | {cell(i, 'late60', 'hitch60')} |")
+        print(f"| {label} | {cell(a, 'late120', 'hitch120')} | {cell(a, 'late60', 'hitch60')} "
+              f"| {cell(a_cpu, 'lateCpu', 'hitchCpu')} | {cell(i, 'late60', 'hitch60')} |")
 
     print()
     print("Startup: median ms from process start")
