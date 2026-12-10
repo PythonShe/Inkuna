@@ -255,7 +255,10 @@ internal class CustomizePanel(
         preview.typeface = styled
         preview.paint.isFakeBoldText = draft.bold && styled.weight < 600
         preview.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
-        preview.setLineHeight(TypedValue.COMPLEX_UNIT_SP, sizeSp * draft.lineSpacing)
+        // The unit overload is API 34; minSdk is 33.
+        preview.lineHeight = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP, sizeSp * draft.lineSpacing, resources.displayMetrics,
+        ).roundToInt()
         preview.letterSpacing = draft.letterSpacing
         preview.setTextColor(theme.foregroundArgb)
         previewGround.setColor(theme.backgroundArgb)
