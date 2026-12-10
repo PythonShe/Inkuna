@@ -1,12 +1,8 @@
 package app.inkuna.android.ui.theme
 
+import android.content.Context
+import android.graphics.Typeface
 import androidx.annotation.StringRes
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import app.inkuna.android.R
 
 /**
@@ -51,30 +47,28 @@ enum class ReadingFont(val id: String, @param:StringRes val nameRes: Int) {
 /**
  * The face the "Aa" specimens and the Font menu items render in. UI-only:
  * the reading surface gets its faces from the engine's registry.
- * [ReadingFont.Publisher] renders in [publisher] — the real embedded face
- * the reader samples from the live session — and stands in with the serif
- * reading face while none is known. Deliberately NOT part of
- * [InkSerif]/[InkSans]: a bundled Latin face in the app-wide fallback
- * chain would break CJK UI text.
+ * [ReadingFont.Publisher] renders in [publisher] (the real embedded face
+ * the reader samples from the live session) and stands in with the serif
+ * reading face while none is known. Deliberately not part of the app-wide
+ * UI faces: a bundled Latin face in that fallback chain would break CJK UI
+ * text.
  */
-@Composable
-fun ReadingFont.composeFamily(publisher: FontFamily? = null): FontFamily {
-    val assets = LocalContext.current.assets
-    return when (this) {
-        ReadingFont.Publisher -> publisher ?: FontFamily.Serif
-        ReadingFont.SystemSerif -> FontFamily.Serif
-        ReadingFont.SystemSans -> FontFamily.SansSerif
-        ReadingFont.NotoSerif -> remember(assets) {
-            FontFamily(
-                Font("fonts/NotoSerif.ttf", assets),
-                Font("fonts/NotoSerif-Italic.ttf", assets, style = FontStyle.Italic),
-            )
-        }
-        ReadingFont.NotoSans -> remember(assets) {
-            FontFamily(
-                Font("fonts/NotoSans.ttf", assets),
-                Font("fonts/NotoSans-Italic.ttf", assets, style = FontStyle.Italic),
-            )
-        }
-    }
+fun ReadingFont.typeface(context: Context, publisher: Typeface? = null): Typeface = when (this) {
+    ReadingFont.Publisher -> publisher ?: Typeface.SERIF
+    ReadingFont.SystemSerif -> Typeface.SERIF
+    ReadingFont.SystemSans -> Typeface.SANS_SERIF
+    ReadingFont.NotoSerif -> BundledFaces.serif(context)
+    ReadingFont.NotoSans -> BundledFaces.sans(context)
+}
+
+/** The bundled Latin cuts, decoded once per process. */
+private object BundledFaces {
+    @Volatile private var serifFace: Typeface? = null
+    @Volatile private var sansFace: Typeface? = null
+
+    fun serif(context: Context): Typeface =
+        serifFace ?: Typeface.createFromAsset(context.assets, "fonts/NotoSerif.ttf").also { serifFace = it }
+
+    fun sans(context: Context): Typeface =
+        sansFace ?: Typeface.createFromAsset(context.assets, "fonts/NotoSans.ttf").also { sansFace = it }
 }

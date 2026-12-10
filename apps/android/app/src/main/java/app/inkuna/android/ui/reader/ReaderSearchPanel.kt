@@ -1,72 +1,56 @@
 package app.inkuna.android.ui.reader
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.text.Editable
+import android.text.InputType
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextUtils
+import android.text.TextWatcher
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import app.inkuna.android.R
-import app.inkuna.android.ui.components.glassModifier
-import app.inkuna.android.ui.components.hairlineThickness
-import app.inkuna.android.ui.theme.InkRadius
-import app.inkuna.android.ui.theme.InkTheme
-import app.inkuna.android.ui.theme.InkType
+import app.inkuna.android.ui.theme.InkPalette
+import app.inkuna.android.ui.theme.InkText
+import app.inkuna.android.ui.theme.InkTextStyle
+import app.inkuna.android.ui.theme.InkThemeController
+import app.inkuna.android.ui.theme.bindPalette
+import app.inkuna.android.ui.theme.textStyle
+import app.inkuna.android.ui.theme.withAlpha
+import app.inkuna.android.ui.view.MATCH
+import app.inkuna.android.ui.view.WRAP
+import app.inkuna.android.ui.view.dp
+import app.inkuna.android.ui.view.dpF
+import app.inkuna.android.ui.view.inkShadow
+import app.inkuna.android.ui.view.roundedFill
+import app.inkuna.android.ui.view.roundedOutline
+import app.inkuna.android.ui.widget.SheetCloseButton
+import app.inkuna.android.ui.widget.selectableBackground
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 
 /**
- * A single Han, Kana or Hangul character is a whole word — 月 and 书 are
- * real queries — so the two-character floor is a Latin rule and must not
+ * A single Han, Kana or Hangul character is a whole word (月 and 书 are
+ * real queries), so the two-character floor is a Latin rule and must not
  * apply to CJK text.
  */
 private fun isCjk(text: String): Boolean = text.any { char ->
@@ -79,7 +63,7 @@ private fun isCjk(text: String): Boolean = text.any { char ->
     }
 }
 
-/** Queries shorter than this match too much to be useful — Latin only. */
+/** Queries shorter than this match too much to be useful; Latin only. */
 internal fun isSearchable(query: String): Boolean {
     val trimmed = query.trim()
     return trimmed.length > 1 || (trimmed.isNotEmpty() && isCjk(trimmed))
@@ -88,7 +72,7 @@ internal fun isSearchable(query: String): Boolean {
 /**
  * The core's leading context can run long enough that a two-line
  * tail-truncating text pushes the match itself off screen. Keep only the
- * tail of the pre-text — enough to read into the match, never enough to
+ * tail of the pre-text: enough to read into the match, never enough to
  * hide it. Shared with the Search tab's excerpts.
  */
 internal fun clampedLeadingContext(pre: String): String {
@@ -102,210 +86,254 @@ internal fun clampedLeadingContext(pre: String): String {
  */
 private const val SEARCH_DEBOUNCE_MS = 250L
 
+private val snippetStyle = InkTextStyle(serif = true, weight = 400, sizeSp = 15f, lineHeightSp = 22f)
+
 /**
  * In-book search over the core's case-folded, CJK-aware index. Every hit
  * carries a real place in the book, so tapping one moves the navigator
  * there and leaves the panel behind.
+ *
+ * The view covers the reader: a tap outside the glass panel closes the
+ * search, a tap on the panel's quiet areas only puts the keyboard away.
  */
-@Composable
-fun ReaderSearchPanel(
-    topPadding: Dp,
-    viewModel: ReaderViewModel,
-    onSelect: (ReaderViewModel.SearchHit) -> Unit,
-    onClose: () -> Unit,
-) {
-    val ink = InkTheme.colors
-    var query by rememberSaveable { mutableStateOf("") }
-    var outcome by remember { mutableStateOf(ReaderViewModel.SearchOutcome()) }
-    val focusRequester = remember { FocusRequester() }
-    val placeholder = stringResource(R.string.reader_search_placeholder)
+@SuppressLint("ViewConstructor")
+internal class ReaderSearchPanel(
+    context: Context,
+    private val scope: CoroutineScope,
+    private val search: suspend (String) -> ReaderViewModel.SearchOutcome,
+    private val onSelect: (ReaderViewModel.SearchHit) -> Unit,
+    private val onClose: () -> Unit,
+) : FrameLayout(context) {
 
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
-
-    // One effect per query: a new keystroke cancels the previous one where
-    // it stands — inside the debounce, or mid-flight in the core.
-    LaunchedEffect(query) {
-        val trimmed = query.trim()
-        outcome = ReaderViewModel.SearchOutcome()
-        if (!isSearchable(trimmed)) {
-            return@LaunchedEffect
+    private val input = EditText(context).apply {
+        textStyle(InkText.ui.copy(weight = 400))
+        background = null
+        isSingleLine = true
+        imeOptions = EditorInfo.IME_ACTION_SEARCH
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        hint = context.getString(R.string.reader_search_placeholder)
+        setPadding(0, dp(8), 0, dp(8))
+        setOnEditorActionListener { _, action, _ ->
+            if (action == EditorInfo.IME_ACTION_SEARCH) dismissKeyboard()
+            action == EditorInfo.IME_ACTION_SEARCH
         }
-        delay(SEARCH_DEBOUNCE_MS)
-        outcome = viewModel.search(trimmed)
+    }
+    private val hairline = View(context)
+    private val empty = TextView(context).apply {
+        textStyle(snippetStyle)
+        gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(0, dp(18), 0, dp(8))
+        accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+    private val adapter = ResultsAdapter()
+    private val results = RecyclerView(context).apply {
+        layoutManager = LinearLayoutManager(context)
+        adapter = this@ReaderSearchPanel.adapter
+        itemAnimator = null
+        overScrollMode = OVER_SCROLL_NEVER
+        accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
+        // Dragging through the results puts the keyboard away, matching the
+        // interactive dismissal the iOS panel's result list has.
+        addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                if (newState == RecyclerView.SCROLL_STATE_DRAGGING) dismissKeyboard()
+            }
+        })
+    }
+    private val panelFill = roundedFill(0, dpF(16f))
+    private val panel = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        background = panelFill
+        roundedOutline(dpF(16f), clip = true)
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        isClickable = true
+        // Taps on the panel's quiet areas stop here (without this they reach
+        // the backdrop and dismiss the search mid-typing) and only put the
+        // keyboard away.
+        setOnClickListener { dismissKeyboard() }
     }
 
-    val focusManager = LocalFocusManager.current
-    // Dragging through the results puts the keyboard away, matching the
-    // interactive dismissal the iOS panel's result list has.
-    val resultsState = rememberLazyListState()
-    LaunchedEffect(resultsState) {
-        snapshotFlow { resultsState.isScrollInProgress }
-            .filter { it }
-            .collect { focusManager.clearFocus() }
-    }
-    Box(
-        Modifier
-            .fillMaxWidth()
+    private var query = ""
+    private var pending: Job? = null
+
+    init {
+        isClickable = true
+        setOnClickListener { onClose() }
+        val searchIcon = ImageView(context).apply {
+            setImageResource(R.drawable.ic_search)
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        panel.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(searchIcon, LinearLayout.LayoutParams(dp(20), dp(20)))
+            addView(input, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(10) })
+            addView(SheetCloseButton(context).apply { setOnClickListener { onClose() } },
+                LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = dp(10) })
+        }, LinearLayout.LayoutParams(MATCH, WRAP))
+        panel.addView(hairline, LinearLayout.LayoutParams(MATCH, 1).apply { topMargin = dp(10) })
+        panel.addView(empty, LinearLayout.LayoutParams(MATCH, WRAP))
+        // Grows with results toward the keyboard or screen edge, then
+        // scrolls, matching iOS.
+        panel.addView(results, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(4) })
+        addView(panel, LayoutParams(MATCH, WRAP))
+
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) = onQuery(s?.toString().orEmpty())
+        })
+        bindPalette { ink ->
+            panelFill.setColor(withAlpha(ink.bgRaised, 0.97f))
+            panel.inkShadow(6f, ink)
+            searchIcon.imageTintList = ColorStateList.valueOf(ink.textTertiary)
+            input.setTextColor(ink.textDisplay)
+            input.setHintTextColor(ink.textTertiary)
+            input.textCursorDrawable?.setTint(ink.accentText)
+            input.highlightColor = ink.accentSoft
+            hairline.setBackgroundColor(ink.borderHairline)
+            empty.setTextColor(ink.textTertiary)
+            adapter.notifyItemRangeChanged(0, adapter.itemCount)
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             // The bottom margin keeps the grown panel off the screen edge
-            // when no keyboard is up; `imePadding` takes over when it is.
-            .padding(start = 14.dp, end = 14.dp, top = topPadding, bottom = 14.dp)
-            .navigationBarsPadding()
-            .imePadding()
-            // Taps on the panel's quiet areas stop here; without this they
-            // reach the scrim behind and dismiss the search mid-typing.
-            // They still put the keyboard away, so a tap anywhere that
-            // isn't a control drops it without losing the panel.
-            .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
-    ) {
-        Column(
-            Modifier
-                .then(glassModifier(InkRadius.lgShape))
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(
-                    Icons.Outlined.Search,
-                    contentDescription = null,
-                    tint = ink.textTertiary,
-                    modifier = Modifier.size(20.dp),
-                )
-                val textStyle = InkType.ui.copy(fontWeight = FontWeight.Normal, color = ink.textDisplay)
-                BasicTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    textStyle = textStyle,
-                    singleLine = true,
-                    cursorBrush = SolidColor(ink.accentText),
-                    keyboardOptions = KeyboardOptions(
-                        imeAction = ImeAction.Search,
-                        autoCorrectEnabled = false,
-                    ),
-                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(focusRequester)
-                        .semantics { contentDescription = placeholder },
-                    decorationBox = { inner ->
-                        Box(Modifier.padding(vertical = 8.dp)) {
-                            if (query.isEmpty()) {
-                                Text(placeholder, style = textStyle, color = ink.textTertiary)
-                            }
-                            inner()
-                        }
-                    },
-                )
-                SheetCloseButton(onClick = onClose)
-            }
-            if (isSearchable(query)) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 10.dp)
-                        .height(hairlineThickness())
-                        .background(ink.borderHairline)
-                )
-                // The core's total, not the capped list: a reader told
-                // "200 results" when there are 900 has been misinformed —
-                // and when the list is capped, say so ("200 of 900").
-                val countLabel = when {
-                    outcome.unavailable -> stringResource(R.string.reader_search_unavailable)
-                    outcome.hits.isEmpty() -> stringResource(R.string.a11y_no_results)
-                    outcome.total > outcome.hits.size ->
-                        stringResource(R.string.a11y_result_count_capped, outcome.hits.size, outcome.total)
-                    else ->
-                        pluralStringResource(R.plurals.a11y_result_count, outcome.total, outcome.total)
-                }
-                if (outcome.hits.isEmpty()) {
-                    Text(
-                        stringResource(
-                            if (outcome.unavailable) {
-                                R.string.reader_search_unavailable
-                            } else {
-                                R.string.reader_search_empty
-                            }
-                        ),
-                        style = InkType.reading.copy(fontSize = 15.sp, lineHeight = 22.sp),
-                        color = ink.textTertiary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 18.dp, bottom = 8.dp)
-                            .semantics {
-                                liveRegion = LiveRegionMode.Polite
-                                contentDescription = countLabel
-                            },
-                    )
-                } else {
-                    LazyColumn(
-                        state = resultsState,
-                        modifier = Modifier
-                            .padding(top = 4.dp)
-                            // Grows with results toward the keyboard or
-                            // screen edge, then scrolls — matching iOS.
-                            .weight(1f, fill = false)
-                            .semantics {
-                                liveRegion = LiveRegionMode.Polite
-                                contentDescription = countLabel
-                            },
-                    ) {
-                        itemsIndexed(
-                            outcome.hits,
-                            key = { index, hit -> "${hit.spineIdx}:${hit.charOffset}:$index" },
-                        ) { _, hit ->
-                            SearchResultRow(
-                                hit = hit,
-                                onClick = hit.charOffset?.let { { onSelect(hit) } },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * One hit: the snippet with the match lit in the accent, and the honest
- * synthetic page it sits on — omitted rather than guessed when unknown.
- */
-@Composable
-private fun SearchResultRow(hit: ReaderViewModel.SearchHit, onClick: (() -> Unit)?) {
-    val ink = InkTheme.colors
-    val isNavigable = onClick != null
-    // `snippetPre` / `snippetPost` already carry their own ellipses.
-    val snippet = remember(hit, ink.accentText) {
-        buildAnnotatedString {
-            append(clampedLeadingContext(hit.snippetPre))
-            withStyle(SpanStyle(color = ink.accentText, fontWeight = FontWeight.SemiBold)) {
-                append(hit.snippetMatch)
-            }
-            append(hit.snippetPost)
-        }
-    }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .then(onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
-            .alpha(if (isNavigable) 1f else 0.55f)
-            .padding(horizontal = 4.dp, vertical = 11.dp)
-    ) {
-        Text(
-            snippet,
-            style = InkType.reading.copy(fontSize = 15.sp, lineHeight = 22.sp),
-            color = if (isNavigable) ink.textDisplay else ink.textTertiary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        hit.position?.let { position ->
-            Text(
-                stringResource(R.string.reader_chapter_page, position),
-                style = InkType.caption,
-                color = ink.textTertiary,
-                modifier = Modifier.padding(top = 3.dp),
+            // when no keyboard is up; the keyboard takes over when it is.
+            setPadding(
+                dp(14) + bars.left,
+                bars.top + dp(8),
+                dp(14) + bars.right,
+                dp(14) + maxOf(bars.bottom, ime.bottom),
             )
+            insets
+        }
+        showOutcome(ReaderViewModel.SearchOutcome())
+    }
+
+    /** Restores a saved query and puts the caret in the field. */
+    fun open(saved: String) {
+        input.setText(saved)
+        input.setSelection(saved.length)
+        input.requestFocus()
+        post {
+            context.getSystemService(InputMethodManager::class.java)?.showSoftInput(input, 0)
+        }
+    }
+
+    val currentQuery: String get() = query
+
+    fun dismissKeyboard() {
+        input.clearFocus()
+        context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(windowToken, 0)
+    }
+
+    override fun onDetachedFromWindow() {
+        pending?.cancel()
+        super.onDetachedFromWindow()
+    }
+
+    /** One job per query: a new keystroke cancels the previous one where it
+     *  stands, inside the debounce or mid-flight in the core. */
+    private fun onQuery(text: String) {
+        query = text
+        pending?.cancel()
+        showOutcome(ReaderViewModel.SearchOutcome())
+        val trimmed = text.trim()
+        if (!isSearchable(trimmed)) return
+        pending = scope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            showOutcome(search(trimmed))
+        }
+    }
+
+    private fun showOutcome(outcome: ReaderViewModel.SearchOutcome) {
+        val searchable = isSearchable(query)
+        hairline.visibility = if (searchable) VISIBLE else GONE
+        // The core's total, not the capped list: a reader told "200
+        // results" when there are 900 has been misinformed, and when the
+        // list is capped, say so ("200 of 900").
+        val countLabel = when {
+            outcome.unavailable -> context.getString(R.string.reader_search_unavailable)
+            outcome.hits.isEmpty() -> context.getString(R.string.a11y_no_results)
+            outcome.total > outcome.hits.size ->
+                context.getString(R.string.a11y_result_count_capped, outcome.hits.size, outcome.total)
+            else -> resources.getQuantityString(R.plurals.a11y_result_count, outcome.total, outcome.total)
+        }
+        val showEmpty = searchable && outcome.hits.isEmpty()
+        empty.visibility = if (showEmpty) VISIBLE else GONE
+        empty.text = context.getString(
+            if (outcome.unavailable) R.string.reader_search_unavailable else R.string.reader_search_empty
+        )
+        empty.contentDescription = countLabel
+        results.visibility = if (searchable && outcome.hits.isNotEmpty()) VISIBLE else GONE
+        results.contentDescription = countLabel
+        adapter.submit(outcome.hits)
+    }
+
+    private class Holder(val row: ResultRow) : RecyclerView.ViewHolder(row)
+
+    private inner class ResultsAdapter : RecyclerView.Adapter<Holder>() {
+        private var hits: List<ReaderViewModel.SearchHit> = emptyList()
+
+        @SuppressLint("NotifyDataSetChanged")
+        fun submit(next: List<ReaderViewModel.SearchHit>) {
+            if (next === hits) return
+            hits = next
+            // A new query replaces every row; there is no identity to diff.
+            notifyDataSetChanged()
+        }
+
+        override fun getItemCount() = hits.size
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Holder(ResultRow(parent.context)).apply {
+            row.layoutParams = RecyclerView.LayoutParams(MATCH, WRAP)
+        }
+
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            val hit = hits[position]
+            holder.row.bind(hit, InkThemeController.palette)
+            holder.row.setOnClickListener(if (hit.charOffset != null) View.OnClickListener { onSelect(hit) } else null)
+            holder.row.isClickable = hit.charOffset != null
+        }
+    }
+
+    /**
+     * One hit: the snippet with the match lit in the accent, and the honest
+     * synthetic page it sits on, omitted rather than guessed when unknown.
+     */
+    private class ResultRow(context: Context) : LinearLayout(context) {
+        private val snippet = TextView(context).apply {
+            textStyle(snippetStyle)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        private val page = TextView(context).apply { textStyle(InkText.caption) }
+
+        init {
+            orientation = VERTICAL
+            setPadding(dp(4), dp(11), dp(4), dp(11))
+            background = context.selectableBackground()
+            addView(snippet)
+            addView(page, LayoutParams(WRAP, WRAP).apply { topMargin = dp(3) })
+        }
+
+        fun bind(hit: ReaderViewModel.SearchHit, ink: InkPalette) {
+            val navigable = hit.charOffset != null
+            // `snippetPre` / `snippetPost` already carry their own ellipses.
+            val text = SpannableStringBuilder(clampedLeadingContext(hit.snippetPre))
+            val start = text.length
+            text.append(hit.snippetMatch)
+            text.setSpan(ForegroundColorSpan(ink.accentText), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text.append(hit.snippetPost)
+            snippet.text = text
+            snippet.setTextColor(if (navigable) ink.textDisplay else ink.textTertiary)
+            page.setTextColor(ink.textTertiary)
+            alpha = if (navigable) 1f else 0.55f
+            val position = hit.position
+            page.visibility = if (position != null) VISIBLE else GONE
+            if (position != null) page.text = context.getString(R.string.reader_chapter_page, position)
         }
     }
 }

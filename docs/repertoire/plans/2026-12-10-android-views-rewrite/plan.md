@@ -42,7 +42,7 @@ XL emulator, before (`results/baseline-compose`) and after
 - [x] 7. Library (`RecyclerView` grid/list, long-press menu, remove
       dialog); import sheet and `ImportIntentActivity`.
 - [x] 8. Book detail.
-- [ ] 9. Reader: fragment host for the engine, jump/layout state machine,
+- [x] 9. Reader: fragment host for the engine, jump/layout state machine,
       chrome, Theme & type and Contents sheets, search panel, key turns,
       accessibility actions.
 - [ ] 10. Remove Compose: plugin, BOM, icons artifact, Compose-only theme
@@ -94,3 +94,8 @@ comparison is the `views` run.
 `views-step7` ran while the detail page was still hosted in Compose; its
 reader page-turn scenarios recorded no RenderThread frames through the
 bridge and are omitted.
+
+| Scenario | Compose | Reader on Views (`views-reader-latin`, `views-reader-cjk`) |
+|---|---|---|
+| Reader page turns, Latin, frame CPU P50 / P90 / P99 | 3.66 / 5.03 / 6.71 ms | 3.99 / 5.08 / 6.58 ms |
+| Reader page turns, CJK, frame CPU P50 / P90 / P99 | 4.17 / 15.68 / 28.72 ms | 3.95 / 5.09 / 10.95 ms |

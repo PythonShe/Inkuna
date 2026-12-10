@@ -4,8 +4,6 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.fonts.FontFamily as PlatformFontFamily
 import android.view.View
-import androidx.compose.runtime.MutableState
-import androidx.compose.ui.text.font.FontFamily as ComposeFontFamily
 import androidx.core.net.toUri
 import app.inkuna.android.ui.reader.engine.EnginePageCanvas
 import app.inkuna.android.ui.reader.engine.EnginePagerSurface
@@ -16,7 +14,7 @@ import app.inkuna.core.InkunaException
 import app.inkuna.core.ReaderSession
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** The engine-backed view stack one [ReaderScreen] composition drives. */
+/** The engine-backed view stack one [ReaderFragment] view drives. */
 internal class EngineHost(
     val layout: ReaderPagerLayout,
     val canvas: EnginePageCanvas,
@@ -72,7 +70,7 @@ internal fun ReaderSession.resolveJump(href: String, linkToast: Boolean = false)
  * glyph-run face of the current page, resolved through the session's
  * primed [ReaderFontStore]. Sampling the live display list is the one
  * honest source for every roster entry, not just Publisher — a font pick
- * reflows immediately, and the engine's faces are ones Compose stand-ins
+ * reflows immediately, and the engine's faces are ones the UI stand-ins
  * cannot reach (on a CJK page a custom Latin family falls back to the
  * system's sans CJK whatever the pick). Null (page not published yet,
  * image-only page, store not primed) keeps the preview on its stand-in.
@@ -80,7 +78,7 @@ internal fun ReaderSession.resolveJump(href: String, linkToast: Boolean = false)
 internal fun liveReadingFamily(
     session: ReaderSession,
     host: EngineHost?,
-): ComposeFontFamily? {
+): Typeface? {
     val surface = host?.surface ?: return null
     val list = runCatching { session.page(surface.spineIdx, surface.pageIdx) }.getOrNull() ?: return null
     val glyphCounts = HashMap<UInt, Int>()
@@ -89,9 +87,7 @@ internal fun liveReadingFamily(
         .sortedWith(compareByDescending<Map.Entry<UInt, Int>> { it.value }.thenBy { it.key })
         .firstOrNull()?.key ?: return null
     val font = ReaderFontStore.font(dominant, session) ?: return null
-    return ComposeFontFamily(
-        Typeface.CustomFallbackBuilder(PlatformFontFamily.Builder(font).build()).build(),
-    )
+    return Typeface.CustomFallbackBuilder(PlatformFontFamily.Builder(font).build()).build()
 }
 
 /** Suspends until the view has a non-zero laid-out size. */
@@ -129,8 +125,7 @@ internal fun handleCanvasPoint(
     y: Float,
     onLinkFailed: () -> Unit,
     onInternalLink: (PendingJump) -> Unit,
-    chromeVisible: MutableState<Boolean>,
-    menuOpen: MutableState<Boolean>,
+    onToggleChrome: () -> Unit,
 ) {
     val target = linkTargetAt(
         book, host.surface.spineIdx, host.surface.pageIdx,
@@ -147,10 +142,7 @@ internal fun handleCanvasPoint(
     when {
         x < band -> host.layout.turnGeometric(-1)
         x > host.layout.width - band -> host.layout.turnGeometric(1)
-        else -> {
-            menuOpen.value = false
-            chromeVisible.value = !chromeVisible.value
-        }
+        else -> onToggleChrome()
     }
 }
 

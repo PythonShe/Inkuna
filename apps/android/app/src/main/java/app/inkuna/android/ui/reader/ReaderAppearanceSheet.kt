@@ -1,264 +1,405 @@
 package app.inkuna.android.ui.reader
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.FormatBold
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ListPopupWindow
+import android.widget.TextView
+import androidx.core.widget.NestedScrollView
 import app.inkuna.android.R
 import app.inkuna.android.model.AppSettings
-import app.inkuna.android.ui.components.GroupCard
-import app.inkuna.android.ui.components.GroupHairline
-import app.inkuna.android.ui.components.InkButton
-import app.inkuna.android.ui.components.InkButtonVariant
-import app.inkuna.android.ui.components.inkShadow
-import app.inkuna.android.ui.main.EyebrowText
-import app.inkuna.android.ui.theme.InkRadius
-import app.inkuna.android.ui.theme.InkSpace
-import app.inkuna.android.ui.theme.InkTheme
-import app.inkuna.android.ui.theme.InkType
+import app.inkuna.android.ui.theme.InkText
+import app.inkuna.android.ui.theme.InkThemeController
 import app.inkuna.android.ui.theme.ReadingFont
-import app.inkuna.android.ui.theme.ReadingTheme
-import app.inkuna.android.ui.theme.composeFamily
+import app.inkuna.android.ui.theme.bindPalette
+import app.inkuna.android.ui.theme.textStyle
+import app.inkuna.android.ui.theme.typeface
+import app.inkuna.android.ui.view.MATCH
+import app.inkuna.android.ui.view.WRAP
+import app.inkuna.android.ui.view.dp
+import app.inkuna.android.ui.view.dpF
+import app.inkuna.android.ui.view.inkShadow
+import app.inkuna.android.ui.view.roundedFill
+import app.inkuna.android.ui.view.roundedOutline
+import app.inkuna.android.ui.widget.GroupCard
+import app.inkuna.android.ui.widget.GroupHairline
+import app.inkuna.android.ui.widget.InkButton
+import app.inkuna.android.ui.widget.InkButtonVariant
+import app.inkuna.android.ui.widget.eyebrowText
+import app.inkuna.android.ui.widget.inkColors
+import app.inkuna.android.ui.widget.inkHaptic
+import app.inkuna.android.ui.widget.inkText
+import app.inkuna.android.ui.widget.selectableBackground
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.slider.Slider
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * The Customize panel — level 2 of the Theme & type sheet. A live preview
- * on the reading surface, the font roster with own-typeface specimens,
- * the bold toggle, and the four layout sliders; everything applies
- * through the engine after each committed setting change.
+ * The Customize page of the Theme & type sheet: a live preview on the
+ * reading surface, the font roster with own-typeface specimens, the bold
+ * toggle and the four layout sliders. Every committed change reflows the
+ * open book through the engine.
+ *
+ * The draft is what the preview and the controls render; committed values
+ * land in the store and flow back through the snapshot.
  */
-@Composable
-internal fun CustomizePanel(
-    snapshot: AppSettings.Snapshot,
-    settings: AppSettings,
-    liveFamily: FontFamily?,
-    publisherFamily: FontFamily?,
+@SuppressLint("ViewConstructor")
+internal class CustomizePanel(
+    context: Context,
+    private val settings: AppSettings,
+    saved: Bundle?,
+    private val liveFamily: () -> Typeface?,
     onBack: () -> Unit,
     onClose: () -> Unit,
-) {
-    val ink = InkTheme.colors
-    val haptics = LocalHapticFeedback.current
+) : LinearLayout(context) {
 
-    // The uncommitted draft the preview card and sliders render; committed
-    // values land in the store and flow back through the snapshot.
-    var draft by remember { mutableStateOf(ReaderTypeDraft.from(snapshot)) }
+    private var draft = ReaderTypeDraft.from(settings.snapshot.value)
+    private var theme = settings.snapshot.value.readingTheme
+    private var textStep = settings.snapshot.value.textSizeStep
+    private var face: Typeface? = null
 
-    val fallback = stringResource(R.string.reader_preview_fallback)
-    val resetLabel = stringResource(R.string.a11y_reset_defaults)
-
-    fun commit(next: ReaderTypeDraft, write: () -> Unit) {
-        draft = next
-        write()
+    private val previewGround = GradientDrawable().apply { cornerRadius = dpF(12f) }
+    private val preview = TextView(context).apply {
+        text = context.getString(R.string.reader_preview_fallback)
+        maxLines = 3
+        ellipsize = TextUtils.TruncateAt.END
+        includeFontPadding = false
     }
-
-    fun commitSlider(next: ReaderTypeDraft, write: () -> Unit) {
-        commit(next, write)
+    private val fontValue = context.inkText(InkText.caption) { it.textTertiary }
+    private val fontChevron = ImageView(context)
+    private val bold = MaterialSwitch(context)
+    // Declared before init, which wires it into the switch.
+    private val boldListener = android.widget.CompoundButton.OnCheckedChangeListener { view, on ->
+        view.inkHaptic(HapticFeedbackConstants.SEGMENT_TICK)
+        update(draft.copy(bold = on))
+        settings.setReadingBold(on)
     }
+    private val line: SteppedSlider
+    private val letter: SteppedSlider
+    private val word: SteppedSlider
+    private val margins: SteppedSlider
 
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = InkSpace.pageMargin)
-            .padding(bottom = InkSpace.s6),
-    ) {
-        PanelTopBar(
-            title = stringResource(R.string.reader_customize),
-            onBack = onBack,
-            onClose = onClose,
-        )
-        Column(
-            Modifier
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Spacer(Modifier.height(InkSpace.s4))
-            AppearancePreviewCard(
-                phrase = fallback,
-                theme = snapshot.readingTheme,
-                textSizeSp = AppSettings.TEXT_SIZE_STEPS[snapshot.textSizeStep],
-                draft = draft,
-                liveFamily = liveFamily,
-                publisherFamily = publisherFamily,
-            )
-            Spacer(Modifier.height(InkSpace.s5))
+    init {
+        orientation = VERTICAL
+        setPadding(dp(20), 0, dp(20), dp(24))
+        accessibilityPaneTitle = context.getString(R.string.reader_customize)
+        addView(sheetTitleRow(context, context.getString(R.string.reader_customize), onClose, onBack))
 
-            EyebrowText(stringResource(R.string.reader_type_section))
-            Spacer(Modifier.height(InkSpace.s3))
-            GroupCard {
-                FontRow(
-                    current = draft.font,
-                    publisherFamily = publisherFamily,
-                    onPick = { font ->
-                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        commit(draft.copy(font = font)) { settings.setReadingFont(font) }
-                    },
-                )
-                GroupHairline()
-                AppearanceToggleRow(
-                    icon = Icons.Outlined.FormatBold,
-                    title = stringResource(R.string.reader_bold_text),
-                    a11yLabel = stringResource(R.string.a11y_bold_text),
-                    checked = draft.bold,
-                    onCheckedChange = { on ->
-                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        commit(draft.copy(bold = on)) { settings.setReadingBold(on) }
-                    },
-                )
-            }
-            Spacer(Modifier.height(InkSpace.s5))
-
-            EyebrowText(stringResource(R.string.reader_layout_section))
-            Spacer(Modifier.height(InkSpace.s3))
-            SteppedSliderRow(
-                label = stringResource(R.string.reader_line_spacing),
-                valueText = String.format(Locale.getDefault(), "%.2f", draft.lineSpacing),
-                a11yLabel = stringResource(R.string.a11y_line_spacing),
-                value = draft.lineSpacing,
-                range = AppSettings.MIN_LINE_SPACING..AppSettings.MAX_LINE_SPACING,
-                step = 0.05f,
-                onBegin = {},
-                onPreview = { value ->
-                    draft = draft.copy(lineSpacing = value)
-                },
-                onCommit = { value ->
-                    commitSlider(draft.copy(lineSpacing = value)) { settings.setLineSpacing(value) }
-                },
-            )
-            Spacer(Modifier.height(InkSpace.s4))
-            SteppedSliderRow(
-                label = stringResource(R.string.reader_letter_spacing),
-                valueText = percentText(draft.letterSpacing),
-                a11yLabel = stringResource(R.string.a11y_letter_spacing),
-                value = draft.letterSpacing,
-                range = 0f..AppSettings.MAX_LETTER_SPACING,
-                step = 0.005f,
-                onBegin = {},
-                onPreview = { value ->
-                    draft = draft.copy(letterSpacing = value)
-                },
-                onCommit = { value ->
-                    commitSlider(draft.copy(letterSpacing = value)) { settings.setLetterSpacing(value) }
-                },
-            )
-            Spacer(Modifier.height(InkSpace.s4))
-            SteppedSliderRow(
-                label = stringResource(R.string.reader_word_spacing),
-                valueText = percentText(draft.wordSpacing),
-                a11yLabel = stringResource(R.string.a11y_word_spacing),
-                value = draft.wordSpacing,
-                range = 0f..AppSettings.MAX_WORD_SPACING,
-                step = 0.025f,
-                onBegin = {},
-                onPreview = { value ->
-                    draft = draft.copy(wordSpacing = value)
-                },
-                onCommit = { value ->
-                    commitSlider(draft.copy(wordSpacing = value)) { settings.setWordSpacing(value) }
-                },
-            )
-            Spacer(Modifier.height(InkSpace.s4))
-            SteppedSliderRow(
-                label = stringResource(R.string.reader_margins),
-                valueText = stringResource(R.string.reader_value_px, draft.margins.toString()),
-                a11yLabel = stringResource(R.string.a11y_margins),
-                value = draft.margins.toFloat(),
-                range = AppSettings.MIN_READING_MARGINS.toFloat()..AppSettings.MAX_READING_MARGINS.toFloat(),
-                step = 2f,
-                onBegin = {},
-                onPreview = { value ->
-                    draft = draft.copy(margins = value.roundToInt())
-                },
-                onCommit = { value ->
-                    commitSlider(draft.copy(margins = value.roundToInt())) {
-                        settings.setReadingMargins(value.roundToInt())
-                    }
-                },
-            )
-            Spacer(Modifier.height(InkSpace.s6))
-
-            InkButton(
-                text = stringResource(R.string.reader_reset_defaults),
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    draft = ReaderTypeDraft(
-                        font = ReadingFont.DEFAULT,
-                        bold = false,
-                        lineSpacing = AppSettings.DEFAULT_LINE_SPACING,
-                        letterSpacing = 0f,
-                        wordSpacing = 0f,
-                        margins = AppSettings.DEFAULT_READING_MARGINS,
-                    )
-                    settings.setReadingAppearanceDefaults()
-                },
-                variant = InkButtonVariant.Recessed,
-                icon = Icons.Outlined.RestartAlt,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = resetLabel },
-            )
+        val column = LinearLayout(context).apply {
+            orientation = VERTICAL
+            clipChildren = false
         }
+        addView(NestedScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            addView(column, LayoutParams(MATCH, WRAP))
+        }, LayoutParams(MATCH, WRAP))
+
+        // A minimum, not a height: the card keeps its designed slice but
+        // grows when large type or wide line spacing needs the room, so the
+        // third line is never cut mid-glyph. Margins are deliberately not
+        // applied; the card is about type.
+        column.addView(android.widget.FrameLayout(context).apply {
+            background = previewGround
+            roundedOutline(dpF(12f))
+            minimumHeight = dp(118)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+            contentDescription = context.getString(
+                R.string.a11y_label_value,
+                context.getString(R.string.a11y_preview_sample),
+                preview.text,
+            )
+            preview.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            addView(preview, LayoutParams(MATCH, WRAP))
+            bindPalette { inkShadow(2f, it) }
+        }, LayoutParams(MATCH, WRAP).apply { topMargin = dp(16) })
+
+        column.addView(context.eyebrowText(context.getString(R.string.reader_type_section)),
+            LayoutParams(WRAP, WRAP).apply { topMargin = dp(20) })
+        val fontRow = fontRow(context)
+        column.addView(GroupCard(context).apply {
+            addView(fontRow, LayoutParams(MATCH, WRAP))
+            addView(GroupHairline(context), LayoutParams(MATCH, WRAP))
+            addView(boldRow(context), LayoutParams(MATCH, WRAP))
+        }, LayoutParams(MATCH, WRAP).apply { topMargin = dp(12) })
+
+        column.addView(context.eyebrowText(context.getString(R.string.reader_layout_section)),
+            LayoutParams(WRAP, WRAP).apply { topMargin = dp(20) })
+        line = SteppedSlider(
+            context, R.string.reader_line_spacing, R.string.a11y_line_spacing,
+            AppSettings.MIN_LINE_SPACING, AppSettings.MAX_LINE_SPACING, 0.05f,
+            format = { String.format(Locale.getDefault(), "%.2f", it) },
+            onPreview = { update(draft.copy(lineSpacing = it)) },
+            onCommit = {
+                update(draft.copy(lineSpacing = it))
+                settings.setLineSpacing(it)
+            },
+        )
+        letter = SteppedSlider(
+            context, R.string.reader_letter_spacing, R.string.a11y_letter_spacing,
+            0f, AppSettings.MAX_LETTER_SPACING, 0.005f,
+            format = ::percentText,
+            onPreview = { update(draft.copy(letterSpacing = it)) },
+            onCommit = {
+                update(draft.copy(letterSpacing = it))
+                settings.setLetterSpacing(it)
+            },
+        )
+        word = SteppedSlider(
+            context, R.string.reader_word_spacing, R.string.a11y_word_spacing,
+            0f, AppSettings.MAX_WORD_SPACING, 0.025f,
+            format = ::percentText,
+            onPreview = { update(draft.copy(wordSpacing = it)) },
+            onCommit = {
+                update(draft.copy(wordSpacing = it))
+                settings.setWordSpacing(it)
+            },
+        )
+        margins = SteppedSlider(
+            context, R.string.reader_margins, R.string.a11y_margins,
+            AppSettings.MIN_READING_MARGINS.toFloat(), AppSettings.MAX_READING_MARGINS.toFloat(), 2f,
+            format = { context.getString(R.string.reader_value_px, it.roundToInt().toString()) },
+            onPreview = { update(draft.copy(margins = it.roundToInt())) },
+            onCommit = {
+                update(draft.copy(margins = it.roundToInt()))
+                settings.setReadingMargins(it.roundToInt())
+            },
+        )
+        listOf(line, letter, word, margins).forEachIndexed { index, slider ->
+            column.addView(slider, LayoutParams(MATCH, WRAP).apply { topMargin = dp(if (index == 0) 12 else 16) })
+        }
+
+        column.addView(InkButton(context, InkButtonVariant.Recessed).apply {
+            text = context.getString(R.string.reader_reset_defaults)
+            contentDescription = context.getString(R.string.a11y_reset_defaults)
+            setIcon(R.drawable.ic_restart_alt)
+            fillWidth()
+            setOnClickListener {
+                inkHaptic(HapticFeedbackConstants.SEGMENT_TICK)
+                update(DEFAULTS)
+                settings.setReadingAppearanceDefaults()
+            }
+        }, LayoutParams(MATCH, WRAP).apply { topMargin = dp(24) - dp(4) })
+
+        saved?.getBundle(KEY_DRAFT)?.let { draft = restoreDraft(it, draft) }
+        update(draft)
+    }
+
+    /** Follows the theme and text size, which the first page changes. */
+    fun onSnapshot(snapshot: AppSettings.Snapshot) {
+        if (snapshot.readingTheme != theme || snapshot.textSizeStep != textStep) {
+            theme = snapshot.readingTheme
+            textStep = snapshot.textSizeStep
+            paintPreview()
+        }
+        refreshFace()
+    }
+
+    /**
+     * The sampled live face is the honest specimen for every roster entry:
+     * a pick reflows immediately, and the stand-ins cannot reach the
+     * engine's faces (a CJK page reads in Noto CJK, not in a Latin family's
+     * system fallback). The stand-in covers the frames before the reflow's
+     * sample lands.
+     */
+    fun refreshFace() {
+        val live = liveFamily()
+        if (live == face && live != null) return
+        face = live
+        paintPreview()
+    }
+
+    fun save(out: Bundle) {
+        out.putBundle(KEY_DRAFT, Bundle().apply {
+            putString("font", draft.font.id)
+            putBoolean("bold", draft.bold)
+            putFloat("line", draft.lineSpacing)
+            putFloat("letter", draft.letterSpacing)
+            putFloat("word", draft.wordSpacing)
+            putInt("margins", draft.margins)
+        })
+    }
+
+    private fun update(next: ReaderTypeDraft) {
+        draft = next
+        fontValue.text = context.getString(next.font.nameRes)
+        fontValue.parent?.let { (it as View).contentDescription = fontRowLabel() }
+        setBold(next.bold)
+        line.setValue(next.lineSpacing)
+        letter.setValue(next.letterSpacing)
+        word.setValue(next.wordSpacing)
+        margins.setValue(next.margins.toFloat())
+        paintPreview()
+    }
+
+    private fun paintPreview() {
+        val sizeSp = AppSettings.TEXT_SIZE_STEPS[textStep]
+        val base = face ?: draft.font.typeface(context)
+        // The engine lays the bold toggle out at weight 700; the specimen
+        // matches. A sampled live face is a single font with no bold
+        // sibling, so the weight is synthesized when the family has none.
+        val styled = Typeface.create(base, if (draft.bold) 700 else 400, false)
+        preview.typeface = styled
+        preview.paint.isFakeBoldText = draft.bold && styled.weight < 600
+        preview.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+        preview.setLineHeight(TypedValue.COMPLEX_UNIT_SP, sizeSp * draft.lineSpacing)
+        preview.letterSpacing = draft.letterSpacing
+        preview.setTextColor(theme.foregroundArgb)
+        previewGround.setColor(theme.backgroundArgb)
+    }
+
+    private fun fontRowLabel() = context.getString(
+        R.string.a11y_label_value,
+        context.getString(R.string.reader_font),
+        context.getString(draft.font.nameRes),
+    )
+
+    /**
+     * The Font selector: a value row that opens a list popup anchored to
+     * the whole row at its width, so the menu drops straight down the
+     * selector. Each item renders in its own typeface, so the roster reads
+     * as a specimen sheet.
+     */
+    private fun fontRow(context: Context): View = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        background = context.selectableBackground()
+        isClickable = true
+        isFocusable = true
+        accessibilityDelegate = ButtonRole
+        addView(rowGlyph(context, R.drawable.ic_text_fields), LayoutParams(dp(20), dp(20)))
+        addView(context.inkText(InkText.ui, context.getString(R.string.reader_font)) { it.textDisplay }.apply {
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LayoutParams(0, WRAP, 1f).apply { marginStart = dp(16) })
+        fontValue.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        addView(fontValue, LayoutParams(WRAP, WRAP).apply { marginStart = dp(16) })
+        fontChevron.setImageResource(R.drawable.ic_expand_more)
+        fontChevron.bindPalette { fontChevron.imageTintList = ColorStateList.valueOf(it.textTertiary) }
+        addView(fontChevron, LayoutParams(dp(18), dp(18)).apply { marginStart = dp(16) })
+        setOnClickListener { openFontMenu(this) }
+    }
+
+    private fun openFontMenu(anchor: View) {
+        val fonts = ReadingFont.entries
+        val publisher = if (draft.font == ReadingFont.Publisher) face else null
+        val popup = ListPopupWindow(context)
+        popup.anchorView = anchor
+        popup.width = anchor.width
+        popup.isModal = true
+        popup.setBackgroundDrawable(roundedFill(InkThemeController.palette.bgRaised, dpF(12f)))
+        popup.setAdapter(object : BaseAdapter() {
+            override fun getCount() = fonts.size
+            override fun getItem(position: Int) = fonts[position]
+            override fun getItemId(position: Int) = position.toLong()
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val font = fonts[position]
+                val chosen = font == draft.font
+                return LinearLayout(context).apply {
+                    orientation = HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = dp(48)
+                    setPadding(dp(16), 0, dp(12), 0)
+                    isSelected = chosen
+                    val ink = InkThemeController.palette
+                    addView(TextView(context).apply {
+                        textStyle(InkText.ui)
+                        text = context.getString(font.nameRes)
+                        typeface = Typeface.create(font.typeface(context, publisher), if (chosen) 500 else 400, false)
+                        setTextColor(ink.textDisplay)
+                    }, LayoutParams(0, WRAP, 1f))
+                    // The check's space is always reserved: selection never
+                    // shifts the item's text.
+                    addView(ImageView(context).apply {
+                        setImageResource(R.drawable.ic_check)
+                        imageTintList = ColorStateList.valueOf(ink.accent)
+                        visibility = if (chosen) VISIBLE else INVISIBLE
+                    }, LayoutParams(dp(18), dp(18)).apply { marginStart = dp(12) })
+                }
+            }
+        })
+        popup.setOnItemClickListener { _, _, position, _ ->
+            popup.dismiss()
+            val font = fonts[position]
+            inkHaptic(HapticFeedbackConstants.SEGMENT_TICK)
+            update(draft.copy(font = font))
+            settings.setReadingFont(font)
+        }
+        popup.setOnDismissListener { fontChevron.setImageResource(R.drawable.ic_expand_more) }
+        fontChevron.setImageResource(R.drawable.ic_expand_less)
+        popup.show()
+        popup.listView?.let { list ->
+            list.selector = context.selectableBackground()
+            list.setSelection(fonts.indexOf(draft.font))
+        }
+    }
+
+    private fun boldRow(context: Context): View = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(16), dp(6), dp(16), dp(6))
+        addView(rowGlyph(context, R.drawable.ic_format_bold), LayoutParams(dp(20), dp(20)))
+        addView(context.inkText(InkText.ui, context.getString(R.string.reader_bold_text)) { it.textDisplay },
+            LayoutParams(0, WRAP, 1f).apply { marginStart = dp(16) })
+        bold.contentDescription = context.getString(R.string.a11y_bold_text)
+        bold.inkColors()
+        bold.setOnCheckedChangeListener(boldListener)
+        addView(bold, LayoutParams(WRAP, WRAP).apply { marginStart = dp(16) })
+        // The whole row toggles; the switch alone speaks to accessibility.
+        background = context.selectableBackground()
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        setOnClickListener { bold.toggle() }
+    }
+
+    private fun setBold(on: Boolean) {
+        if (bold.isChecked == on) return
+        bold.setOnCheckedChangeListener(null)
+        bold.isChecked = on
+        bold.setOnCheckedChangeListener(boldListener)
+    }
+
+    private fun rowGlyph(context: Context, res: Int) = ImageView(context).apply {
+        setImageResource(res)
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        bindPalette { imageTintList = ColorStateList.valueOf(it.textSecondary) }
+    }
+
+    private companion object {
+        const val KEY_DRAFT = "customize.draft"
+        val DEFAULTS = ReaderTypeDraft(
+            font = ReadingFont.DEFAULT,
+            bold = false,
+            lineSpacing = AppSettings.DEFAULT_LINE_SPACING,
+            letterSpacing = 0f,
+            wordSpacing = 0f,
+            margins = AppSettings.DEFAULT_READING_MARGINS,
+        )
+
+        fun restoreDraft(bundle: Bundle, fallback: ReaderTypeDraft) = ReaderTypeDraft(
+            font = bundle.getString("font")?.let(ReadingFont::from) ?: fallback.font,
+            bold = bundle.getBoolean("bold", fallback.bold),
+            lineSpacing = bundle.getFloat("line", fallback.lineSpacing),
+            letterSpacing = bundle.getFloat("letter", fallback.letterSpacing),
+            wordSpacing = bundle.getFloat("word", fallback.wordSpacing),
+            margins = bundle.getInt("margins", fallback.margins),
+        )
     }
 }
 
-/** "0%" … "6%" style readout for the em-valued spacing sliders. */
+/** "0%" ... "6%" readout for the em-valued spacing sliders. */
 private fun percentText(em: Float): String {
     val percent = em * 100f
     val text = if (percent == percent.roundToInt().toFloat()) {
@@ -269,292 +410,87 @@ private fun percentText(em: Float): String {
     return "$text%"
 }
 
-@Composable
-private fun PanelTopBar(title: String, onBack: () -> Unit, onClose: () -> Unit) {
-    val ink = InkTheme.colors
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(InkSpace.s2),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Box(
-            modifier = Modifier
-                .minimumInteractiveComponentSize()
-                .size(32.dp)
-                .clip(InkRadius.pillShape)
-                .background(ink.bgRecessed)
-                .clickable(role = Role.Button, onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = stringResource(R.string.a11y_back_to_theme_type),
-                tint = ink.textSecondary,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Text(
-            title,
-            style = InkType.heading,
-            color = ink.textDisplay,
-            modifier = Modifier.weight(1f),
-        )
-        SheetCloseButton(onClick = onClose)
-    }
-}
-
 /**
- * The design's preview slice: the current reading surface with every live
- * typography value applied. Word spacing is the one control Compose text
- * cannot render — it still applies live to the page behind the sheet.
- * Margins are deliberately not applied; the card is about type.
+ * A labeled, discretely stepped slider: title left, live readout right,
+ * the platform slider below. Previews per step with a haptic tick and
+ * commits once on release, the brightness discipline. The slider runs on
+ * integer ticks so float step sizes never trip its divisibility check.
  */
-@Composable
-private fun AppearancePreviewCard(
-    phrase: String,
-    theme: ReadingTheme,
-    textSizeSp: Float,
-    draft: ReaderTypeDraft,
-    liveFamily: FontFamily?,
-    publisherFamily: FontFamily?,
-) {
-    val a11yPreview = stringResource(
-        R.string.a11y_label_value,
-        stringResource(R.string.a11y_preview_sample),
-        phrase,
-    )
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .inkShadow(2.dp, InkRadius.mdShape)
-            .clip(InkRadius.mdShape)
-            .background(theme.background)
-            // A minimum, not a maximum: the card keeps its designed slice
-            // height but grows when large type or wide line spacing needs
-            // more room, so the third line is never cut mid-glyph.
-            .heightIn(min = 118.dp)
-            .clearAndSetSemantics { contentDescription = a11yPreview }
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-    ) {
-        Text(
-            phrase,
-            // The sampled live face is the honest specimen for every
-            // roster entry — a pick reflows immediately, and Compose
-            // stand-ins cannot reach the engine's faces (a CJK page reads
-            // in Noto CJK, not in a Latin family's system fallback). The
-            // stand-in covers the frames before the reflow's sample lands.
-            fontFamily = liveFamily ?: draft.font.composeFamily(publisherFamily),
-            // The engine lays the bold toggle out at weight 700 — the
-            // specimen must match.
-            fontWeight = if (draft.bold) FontWeight.Bold else FontWeight.Normal,
-            fontSize = textSizeSp.sp,
-            lineHeight = (textSizeSp * draft.lineSpacing).sp,
-            letterSpacing = draft.letterSpacing.em,
-            color = theme.foreground,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
+@SuppressLint("ViewConstructor")
+private class SteppedSlider(
+    context: Context,
+    label: Int,
+    a11yLabel: Int,
+    private val from: Float,
+    to: Float,
+    private val step: Float,
+    private val format: (Float) -> String,
+    private val onPreview: (Float) -> Unit,
+    private val onCommit: (Float) -> Unit,
+) : LinearLayout(context) {
+    private val readout = context.inkText(InkText.caption) { it.textTertiary }
+    private val slider = Slider(context)
+    private var tracking = false
+    private var moved = false
 
-/**
- * The Font selector: a value row that opens a native Material 3 menu
- * anchored to the whole row and matched to its measured width, so the
- * menu drops straight down the selector instead of hugging one side.
- * The menu is the platform's own picker — items are
- * natively focusable and readable by TalkBack — so the row keeps only
- * its own "Font: <value>" announcement, and each item still renders in
- * its own typeface so the roster reads as a specimen sheet.
- */
-@Composable
-private fun FontRow(
-    current: ReadingFont,
-    publisherFamily: FontFamily?,
-    onPick: (ReadingFont) -> Unit,
-) {
-    val ink = InkTheme.colors
-    val title = stringResource(R.string.reader_font)
-    val value = stringResource(current.nameRes)
-    val rowDescription = stringResource(R.string.a11y_label_value, title, value)
-    var expanded by remember { mutableStateOf(false) }
-    // The anchor Box spans the row, and the menu takes the row's measured
-    // width, so it opens as a full-width sheet under the selector.
-    val density = LocalDensity.current
-    var rowWidth by remember { mutableStateOf(0.dp) }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .onSizeChanged { size ->
-                val width = with(density) { size.width.toDp() }
-                if (width != rowWidth) rowWidth = width
-            },
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true }
-                .clearAndSetSemantics {
-                    contentDescription = rowDescription
-                    role = Role.Button
-                }
-                .padding(horizontal = InkSpace.s4, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(InkSpace.s4),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                Icons.Outlined.TextFields,
-                contentDescription = null,
-                tint = ink.textSecondary,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(title, style = InkType.ui, color = ink.textDisplay, modifier = Modifier.weight(1f))
-            Text(value, style = InkType.caption, color = ink.textTertiary)
-            Icon(
-                if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                contentDescription = null,
-                tint = ink.textTertiary,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            containerColor = ink.bgRaised,
-            shape = InkRadius.mdShape,
-            modifier = if (rowWidth > 0.dp) Modifier.width(rowWidth) else Modifier,
-        ) {
-            ReadingFont.entries.forEach { font ->
-                val chosen = font == current
-                val name = stringResource(font.nameRes)
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            name,
-                            fontFamily = font.composeFamily(publisherFamily),
-                            fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal,
-                            style = InkType.ui,
-                            color = ink.textDisplay,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onPick(font)
-                    },
-                    trailingIcon = {
-                        // The checkmark's space is always reserved: selection
-                        // never shifts the item's text.
-                        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-                            if (chosen) {
-                                Icon(
-                                    Icons.Outlined.Check,
-                                    contentDescription = null,
-                                    tint = ink.accent,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier.semantics { selected = chosen },
-                )
+    init {
+        orientation = VERTICAL
+        addView(LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            addView(context.inkText(InkText.ui, context.getString(label)) { it.textDisplay }.apply {
+                importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LayoutParams(0, WRAP, 1f))
+            readout.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            addView(readout)
+        }, LayoutParams(MATCH, WRAP))
+        slider.valueFrom = 0f
+        slider.valueTo = ((to - from) / step).roundToInt().coerceAtLeast(1).toFloat()
+        slider.stepSize = 1f
+        slider.contentDescription = context.getString(a11yLabel)
+        slider.setLabelFormatter { format(valueAt(it)) }
+        slider.inkColors()
+        slider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) {
+                tracking = true
+                moved = false
+            }
+
+            override fun onStopTrackingTouch(slider: Slider) {
+                tracking = false
+                // A tap that lands on the current tick moves nothing;
+                // committing there would write a value the user never chose.
+                if (moved) onCommit(valueAt(slider.value))
+            }
+        })
+        slider.addOnChangeListener { view, tick, fromUser ->
+            readout.text = format(valueAt(tick))
+            view.stateDescription = readout.text
+            if (!fromUser) return@addOnChangeListener
+            view.inkHaptic(HapticFeedbackConstants.SEGMENT_TICK)
+            if (tracking) {
+                moved = true
+                onPreview(valueAt(tick))
+            } else {
+                // Keyboard and accessibility steps arrive without a touch
+                // session; each one is its own committed change.
+                onCommit(valueAt(tick))
             }
         }
+        // The track's ends, not the slider's touch padding, align with the
+        // label and readout edges.
+        clipChildren = false
+        addView(slider, LayoutParams(MATCH, WRAP).apply {
+            marginStart = -slider.visualInset
+            marginEnd = -slider.visualInset
+        })
     }
-}
 
-@Composable
-private fun AppearanceToggleRow(
-    icon: ImageVector,
-    title: String,
-    a11yLabel: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val ink = InkTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = InkSpace.s4, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(InkSpace.s4),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = ink.textSecondary, modifier = Modifier.size(20.dp))
-        Text(title, style = InkType.ui, color = ink.textDisplay, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = ink.accentFill),
-            modifier = Modifier.semantics { contentDescription = a11yLabel },
-        )
+    fun setValue(value: Float) {
+        val tick = ((value - from) / step).roundToInt().toFloat().coerceIn(slider.valueFrom, slider.valueTo)
+        if (slider.value != tick) slider.value = tick
+        readout.text = format(valueAt(tick))
+        slider.stateDescription = readout.text
     }
-}
 
-/**
- * A labeled, discretely-stepped slider: title left, live readout right,
- * native M3 slider below. Previews per step with a haptic tick, commits
- * once on release — the BrightnessRow discipline.
- */
-@Composable
-private fun SteppedSliderRow(
-    label: String,
-    valueText: String,
-    a11yLabel: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    step: Float,
-    onBegin: () -> Unit,
-    onPreview: (Float) -> Unit,
-    onCommit: (Float) -> Unit,
-) {
-    val ink = InkTheme.colors
-    val haptics = LocalHapticFeedback.current
-    val steps = (((range.endInclusive - range.start) / step).roundToInt() - 1).coerceAtLeast(0)
-    // Both re-key on the external value: Reset rewrites the draft without a
-    // gesture, and a stale lastTick would make a bare tap commit it.
-    var live by remember(value) { mutableFloatStateOf(value) }
-    var lastTick by remember(value) { mutableIntStateOf(((value - range.start) / step).roundToInt()) }
-    var dragging by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth()) {
-            Text(label, style = InkType.ui, color = ink.textDisplay, modifier = Modifier.weight(1f))
-            Text(valueText, style = InkType.caption, color = ink.textTertiary)
-        }
-        Slider(
-            value = live,
-            onValueChange = { raw ->
-                if (!dragging) {
-                    dragging = true
-                    onBegin()
-                }
-                live = raw
-                val tick = ((raw - range.start) / step).roundToInt()
-                if (tick != lastTick) {
-                    lastTick = tick
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    onPreview(range.start + tick * step)
-                }
-            },
-            onValueChangeFinished = {
-                // A tap that lands on the current tick fires no
-                // onValueChange first; committing there would write a value
-                // the user never chose, with no anchor session open.
-                if (dragging) {
-                    dragging = false
-                    onCommit(range.start + lastTick * step)
-                }
-            },
-            valueRange = range,
-            steps = steps,
-            colors = SliderDefaults.colors(
-                thumbColor = ink.accent,
-                activeTrackColor = ink.accent,
-                inactiveTrackColor = ink.bgRecessed,
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics {
-                    contentDescription = a11yLabel
-                    stateDescription = valueText
-                },
-        )
-    }
+    private fun valueAt(tick: Float) = from + tick.roundToInt() * step
 }
