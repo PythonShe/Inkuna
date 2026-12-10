@@ -29,7 +29,7 @@ XL emulator, before (`results/baseline-compose`) and after
 ## Steps
 
 - [x] 0. Rules: `apps/android/CLAUDE.md` names Views as the stack.
-- [ ] 1. Benchmark module, seed fixture, baseline on the Compose shell.
+- [x] 1. Benchmark module, seed fixture, baseline on the Compose shell.
 - [ ] 2. Foundation: View tokens and palette controller, vector icons,
       `MainActivity` on fragments with the navigator, Compose bridge
       fragments for every screen.
@@ -55,4 +55,24 @@ and a final pass after step 11.
 
 ## Baseline
 
-Filled in from `results/baseline-compose` once the run completes.
+Compose shell at `3f05a50`, Pixel 10 Pro XL emulator (API 37, x86_64 host
+build), 5 iterations each, `CompilationMode.Partial` with the baseline
+profile when present. Medians, or P50/P90/P99 for frame CPU time. Raw data:
+`apps/android/benchmark/results/baseline-compose/`.
+
+| Scenario | Metric | Compose |
+|---|---|---|
+| Cold start | time to initial display | 166 ms |
+| Cold start | time to full display (Tonight loaded) | 376 ms |
+| Warm start | time to initial display | 93 ms |
+| Warm start | time to full display | 158 ms |
+| Library scroll (72 books, 6 flings) | frame CPU P50 / P90 / P99 | 4.41 / 5.86 / 10.90 ms |
+| Library scroll | max heap | 17.9 MB |
+| Reader page turns, Latin | frame CPU P50 / P90 / P99 | 3.66 / 5.03 / 6.71 ms |
+| Reader page turns, CJK | frame CPU P50 / P90 / P99 | 4.17 / 15.68 / 28.72 ms |
+| Tab switch | frame CPU P50 / P90 / P99 | 3.86 / 5.17 / 12.42 ms |
+| Book detail push/pop | frame CPU P50 / P90 / P99 | 3.69 / 5.17 / 8.26 ms |
+
+Emulator numbers swing between runs (warm start TTFD read 80 ms in an
+earlier partial run); compare medians from back-to-back runs on the same
+boot, never against a single figure.
