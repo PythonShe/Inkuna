@@ -67,7 +67,7 @@
     <string name="stats_hours_half_only">½</string>
     <string name="stats_in_progress_empty">Nada em andamento ainda.</string>
     <plurals name="stats_evenings">
-        <item quantity="one">1 noite de leitura neste mês.</item>
+        <item quantity="one">%d noite de leitura neste mês.</item>
         <item quantity="other">%d noites de leitura neste mês.</item>
     </plurals>
     

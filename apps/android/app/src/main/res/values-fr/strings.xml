@@ -74,7 +74,7 @@
     <string name="stats_hours_half_only">½ h</string>
     <string name="stats_in_progress_empty">Aucune lecture en cours.</string>
     <plurals name="stats_evenings">
-        <item quantity="one">1 soirée de lecture ce mois-ci.</item>
+        <item quantity="one">%d soirée de lecture ce mois-ci.</item>
         <item quantity="other">%d soirées de lecture ce mois-ci.</item>
     </plurals>
 
