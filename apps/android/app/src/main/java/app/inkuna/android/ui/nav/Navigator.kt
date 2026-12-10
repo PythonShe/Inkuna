@@ -1,5 +1,6 @@
 package app.inkuna.android.ui.nav
 
+import android.annotation.SuppressLint
 import android.net.Uri
 import android.os.SystemClock
 import androidx.fragment.app.Fragment
@@ -92,6 +93,9 @@ class Navigator(
     }
 
     /** Pushes [destination] once; see [busyUntil]. */
+    // The transition "resources" are ids, not anims: InkFragment.onCreateAnimator
+    // maps each one to an animator built in code.
+    @SuppressLint("ResourceType")
     fun push(destination: Destination) {
         if (fragments.isStateSaved) return
         val now = SystemClock.uptimeMillis()
@@ -137,6 +141,7 @@ class Navigator(
      * queued together under reordering, so the fragment manager collapses
      * them: Welcome, which the pop would restore, never gets a view.
      */
+    @SuppressLint("ResourceType") // Transition ids; see push.
     fun finishOnboarding() {
         if (fragments.isStateSaved) return
         (fragments.findFragmentById(R.id.nav_host) as? InkFragment)?.leavingForward = true

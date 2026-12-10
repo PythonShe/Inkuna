@@ -19,6 +19,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DrawableRes
+import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.content.ContextCompat
 import app.inkuna.android.ui.theme.InkEasing
 import app.inkuna.android.ui.theme.InkMotion
@@ -402,7 +403,7 @@ class InkSegmentedControl(context: Context) : LinearLayout(context) {
         segment.outlineSpotShadowColor = ink.shadow
     }
 
-    private class Segment(context: Context) : TextView(context) {
+    private class Segment(context: Context) : AppCompatTextView(context) {
         val fill = roundedFill(0, PILL_RADIUS)
 
         init {
