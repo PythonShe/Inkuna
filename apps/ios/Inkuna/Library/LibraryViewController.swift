@@ -525,6 +525,19 @@ final class LibraryViewController: UIViewController {
 // MARK: - Delegate
 
 extension LibraryViewController: UICollectionViewDelegate {
+    // A drag through its deceleration is a benchmark interval.
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        PerfSignposts.begin(.libraryScroll)
+    }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if !decelerate { PerfSignposts.end(.libraryScroll) }
+    }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        PerfSignposts.end(.libraryScroll)
+    }
+
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: false)
         guard case .book(let id) = dataSource.itemIdentifier(for: indexPath),

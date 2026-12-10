@@ -193,6 +193,8 @@ final class ReaderViewController: UIViewController {
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        // A turn started but never settled must not outlive the reader.
+        PerfSignposts.end(.pageTurn)
         endSession()
         if isMovingFromParent || isBeingDismissed {
             selectionController?.clear()

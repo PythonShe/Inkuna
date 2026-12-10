@@ -151,6 +151,9 @@ final class TonightViewController: ScrollScreenViewController {
                     self.nightstand = shelf
                     self.rebuildShelf()
                 }
+                // Time to content for the startup benchmark: the first
+                // frame after the shelf answered, as on Android.
+                PerfSignposts.contentReady()
             } catch {
                 // Keep whatever the card already shows; the library screen
                 // owns the recovery path for a library that will not open.

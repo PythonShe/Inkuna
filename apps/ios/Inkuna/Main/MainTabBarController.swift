@@ -4,9 +4,10 @@ import UIKit
 /// capsule that minimizes on scroll, with the split native search tab.
 /// Each tab owns a chromeless navigation controller so screens draw their
 /// own headers.
-final class MainTabBarController: UITabBarController {
+final class MainTabBarController: UITabBarController, UITabBarControllerDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
+        delegate = self
         view.backgroundColor = InkColor.bgApp
         tabBar.tintColor = InkColor.accentText
         tabBar.unselectedItemTintColor = InkColor.textSecondary
@@ -24,6 +25,17 @@ final class MainTabBarController: UITabBarController {
                 ) { _ in Self.screen(for: tab) }
             }
         }
+    }
+
+    // A tab switch is a benchmark interval: from the tap until the frame
+    // showing the new tab is on screen.
+    func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
+        if tab !== selectedTab { PerfSignposts.begin(.tabSwitch) }
+        return true
+    }
+
+    func tabBarController(_ tabBarController: UITabBarController, didSelectTab selectedTab: UITab, previousTab: UITab?) {
+        PerfSignposts.endAfterNextFrame(.tabSwitch)
     }
 
     private static func screen(for tab: MainTab) -> UIViewController {

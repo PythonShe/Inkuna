@@ -124,6 +124,7 @@ extension ReaderViewController {
         let surface = EnginePagerSurface(session: session, canvas: canvas)
         surface.spineCount = session.spineCount()
         surface.onPageSettled = { [weak self] spineIdx, pageIdx in
+            PerfSignposts.end(.pageTurn)
             self?.selectionController?.clear()
             self?.pendingJump = nil
             self?.pageSettled(spineIdx: spineIdx, pageIdx: pageIdx)
@@ -137,6 +138,7 @@ extension ReaderViewController {
         )
         let pager = ReaderPager(surface: surface, view: canvas)
         pager.onPageTurnGesture = { [weak self] in
+            PerfSignposts.begin(.pageTurn)
             guard !UIAccessibility.isVoiceOverRunning else { return }
             self?.setChrome(visible: false)
         }
