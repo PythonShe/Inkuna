@@ -5,8 +5,9 @@ Android Views with programmatic layout, so the shell matches the iOS UIKit
 shell's performance. Rules for the rewrite live in `apps/android/CLAUDE.md`.
 
 Measured by the `apps/android/benchmark` macrobenchmarks on the Pixel 10 Pro
-XL emulator, before (`results/baseline-compose`) and after
-(`results/views`). Run them with `scripts/android-benchmark.sh`.
+XL emulator, before (`results/baseline-compose`) and after (`results/views-1`,
+`results/views-2`, interleaved with `results/compose-rerun-1` and `-2`). Run
+them with `scripts/android-benchmark.sh`.
 
 ## Approach
 
@@ -47,7 +48,7 @@ XL emulator, before (`results/baseline-compose`) and after
       accessibility actions.
 - [x] 10. Remove Compose: plugin, BOM, icons artifact, Compose-only theme
       code, R8 notes, `gradle.properties` heap note.
-- [ ] 11. After benchmark, docs (ADR amendment, README, CLAUDE.md
+- [x] 11. After benchmark, docs (ADR amendment, README, CLAUDE.md
       migration section), release APK size.
 
 CodeRabbit (up to four seats): after step 3, after step 7, after step 9,
@@ -80,7 +81,7 @@ boot, never against a single figure.
 ## Progress
 
 Interim runs on the same emulator, for the commit bodies; the final
-comparison is the `views` run.
+comparison is under Result.
 
 | Scenario | Compose | Shell on Views, reader still Compose (`views-step7`) |
 |---|---|---|
@@ -99,3 +100,42 @@ bridge and are omitted.
 |---|---|---|
 | Reader page turns, Latin, frame CPU P50 / P90 / P99 | 3.66 / 5.03 / 6.71 ms | 3.99 / 5.08 / 6.58 ms |
 | Reader page turns, CJK, frame CPU P50 / P90 / P99 | 4.17 / 15.68 / 28.72 ms | 3.95 / 5.09 / 10.95 ms |
+
+## Result
+
+The host is shared, and other work on it bursts to several cores at
+unpredictable times; a single run per shell is not a fair comparison (the
+first `views` attempts read 2-3x tails in scenarios no code touched). The
+final comparison interleaves the shells on one boot, Compose (`3f05a50`
+worktree) then Views (`444d4f1`, baseline profile shipped) then Compose then
+Views, with competing CPU sampled every 10 s (mean 54-115%, peaks 3-6
+cores). Noise only adds time, so each cell is the cleaner of that shell's two
+runs; P90/P99 within about 2x of each other are within this host's noise.
+
+| Scenario | Compose (`compose-rerun-1`, `-2`) | Views (`views-1`, `-2`) |
+|---|---|---|
+| Cold start TTID / TTFD | 159 / 398 ms | 192 / 344 ms |
+| Warm start TTID / TTFD | 50 / 75 ms | 29 / 77 ms |
+| Library scroll frame CPU P50 / P90 / P99 | 4.05 / 5.31 / 6.71 ms | 3.83 / 5.15 / 10.83 ms |
+| Library scroll max heap | 18.4 MB | 9.2 MB |
+| Reader page turns, Latin, frame CPU P50 / P90 / P99 | 4.29 / 13.31 / 24.16 ms | 3.87 / 5.36 / 10.66 ms |
+| Reader page turns, Latin, max heap | 17.3 MB | 11.6 MB |
+| Reader page turns, CJK, frame CPU P50 / P90 / P99 | 3.52 / 5.05 / 14.88 ms | 3.57 / 5.08 / 12.84 ms |
+| Reader page turns, CJK, max heap | 16.3 MB | 11.5 MB |
+| Tab switch frame CPU P50 / P90 / P99 | 3.98 / 5.68 / 13.53 ms | 3.61 / 4.78 / 8.83 ms |
+| Book detail push/pop frame CPU P50 / P90 / P99 | 3.95 / 5.27 / 7.33 ms | 3.68 / 5.03 / 6.22 ms |
+
+- Memory is the clear, repeatable win: max heap halves on the library and
+  drops by a third in the reader, identical across both rounds.
+- Warm start reaches first frame in 29-37 ms against 50-134 ms.
+- Frame CPU P50 is at parity or better in every scenario; tails follow the
+  host's bursts more than the shell (Compose's Latin P90 read 13 ms in both
+  its runs, Views' in one of two).
+- Cold start is the one regression: Views draws its first frame 15-30 ms
+  later (192-206 ms here, 179 ms at step 7, against Compose's 159-166 ms),
+  though it reaches full display sooner. Not yet traced; the next startup
+  work starts there.
+- Release APK (arm64-v8a + x86_64): 107.78 MB on Compose, 107.82 MB on
+  Views with the profile. Dex shrinks 3.56 to 2.60 MB; Material Components
+  and AppCompat resources add 0.93 MB; fonts and the Rust core dominate
+  both.
