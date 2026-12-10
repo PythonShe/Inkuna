@@ -79,7 +79,7 @@ import app.inkuna.core.ChapterPositionRange
 import app.inkuna.core.Publication as CorePublication
 import kotlin.math.abs
 import app.inkuna.android.ui.components.inkShadow
-import app.inkuna.android.ui.stats.hairlineThickness
+import app.inkuna.android.ui.components.hairlineThickness
 import app.inkuna.android.ui.theme.InkMotion
 import app.inkuna.android.ui.theme.InkRadius
 import app.inkuna.android.ui.theme.InkSerif

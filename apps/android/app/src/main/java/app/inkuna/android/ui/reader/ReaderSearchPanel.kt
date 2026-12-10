@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.inkuna.android.R
 import app.inkuna.android.ui.components.glassModifier
-import app.inkuna.android.ui.stats.hairlineThickness
+import app.inkuna.android.ui.components.hairlineThickness
 import app.inkuna.android.ui.theme.InkRadius
 import app.inkuna.android.ui.theme.InkTheme
 import app.inkuna.android.ui.theme.InkType
