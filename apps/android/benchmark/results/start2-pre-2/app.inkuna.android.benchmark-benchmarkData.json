@@ -1,0 +1,127 @@
+{
+    "context": {
+        "build": {
+            "brand": "google",
+            "device": "emu64a16k",
+            "fingerprint": "google/sdk_gphone16k_arm64/emu64a16k:17/CP31.260623.012/16064790:user/dev-keys",
+            "id": "CP31.260623.012",
+            "model": "sdk_gphone16k_arm64",
+            "type": "user",
+            "version": {
+                "codename": "REL",
+                "sdk": 37
+            }
+        },
+        "cpuCoreCount": 4,
+        "cpuLocked": false,
+        "cpuMaxFreqHz": 2000,
+        "memTotalBytes": 4159930368,
+        "sustainedPerformanceModeEnabled": false,
+        "artMainlineVersion": 371899999,
+        "osCodenameAbbreviated": "REL",
+        "compilationMode": "run-from-apk",
+        "payload": {}
+    },
+    "benchmarks": [
+        {
+            "name": "startupCold",
+            "params": {},
+            "className": "app.inkuna.android.benchmark.ShellBenchmarks",
+            "totalRunTimeNs": 20585161301,
+            "metrics": {
+                "timeToFullDisplayMs": {
+                    "minimum": 322.412375,
+                    "maximum": 438.081125,
+                    "median": 377.802646,
+                    "coefficientOfVariation": 0.09380883801862845,
+                    "runs": [
+                        322.412375,
+                        368.148167,
+                        375.372584,
+                        425.75075,
+                        383.527625,
+                        380.232708,
+                        438.081125,
+                        373.107,
+                        405.261459,
+                        336.933958
+                    ]
+                },
+                "timeToInitialDisplayMs": {
+                    "minimum": 191.245792,
+                    "maximum": 252.79775,
+                    "median": 213.05741749999999,
+                    "coefficientOfVariation": 0.08681198743515628,
+                    "runs": [
+                        198.721625,
+                        218.913501,
+                        216.584834,
+                        252.79775,
+                        194.6655,
+                        193.250375,
+                        216.412709,
+                        210.345709,
+                        215.769126,
+                        191.245792
+                    ]
+                }
+            },
+            "sampledMetrics": {},
+            "warmupIterations": 0,
+            "repeatIterations": 10,
+            "thermalThrottleSleepSeconds": 0,
+            "profilerOutputs": [
+                {
+                    "type": "PerfettoTrace",
+                    "label": "Trace Iteration 0",
+                    "filename": "ShellBenchmarks_startupCold_iter000_2026-12-10-16-42-33.perfetto-trace"
+                },
+                {
+                    "type": "PerfettoTrace",
+                    "label": "Trace Iteration 1",
+                    "filename": "ShellBenchmarks_startupCold_iter001_2026-12-10-16-42-35.perfetto-trace"
+                },
+                {
+                    "type": "PerfettoTrace",
+                    "label": "Trace Iteration 2",
+                    "filename": "ShellBenchmarks_startupCold_iter002_2026-12-10-16-42-37.perfetto-trace"
+                },
+                {
+                    "type": "PerfettoTrace",
+                    "label": "Trace Iteration 3",
+                    "filename": "ShellBenchmarks_startupCold_iter003_2026-12-10-16-42-39.perfetto-trace"
+                },
+                {
+                    "type": "PerfettoTrace",
+                    "label": "Trace Iteration 4",
+                    "filename": "ShellBenchmarks_startupCold_iter004_2026-12-10-16-42-41.perfetto-trace"
+                },
+                {
+                    "type": "PerfettoTrace",
+                    "label": "Trace Iteration 5",
+                    "filename": "ShellBenchmarks_startupCold_iter005_2026-12-10-16-42-43.perfetto-trace"
+                },
+                {
+                    "type": "PerfettoTrace",
+                    "label": "Trace Iteration 6",
+                    "filename": "ShellBenchmarks_startupCold_iter006_2026-12-10-16-42-45.perfetto-trace"
+                },
+                {
+                    "type": "PerfettoTrace",
+                    "label": "Trace Iteration 7",
+                    "filename": "ShellBenchmarks_startupCold_iter007_2026-12-10-16-42-47.perfetto-trace"
+                },
+                {
+                    "type": "PerfettoTrace",
+                    "label": "Trace Iteration 8",
+                    "filename": "ShellBenchmarks_startupCold_iter008_2026-12-10-16-42-49.perfetto-trace"
+                },
+                {
+                    "type": "PerfettoTrace",
+                    "label": "Trace Iteration 9",
+                    "filename": "ShellBenchmarks_startupCold_iter009_2026-12-10-16-42-51.perfetto-trace"
+                }
+            ]
+        }
+    ]
+}

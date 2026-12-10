@@ -3,6 +3,8 @@ package app.inkuna.android.ui.main
 import android.content.res.ColorStateList
 import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
+import android.os.Looper
+import android.os.MessageQueue
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
@@ -48,11 +50,18 @@ enum class MainTab(
  * tab keeps its views and scroll position across switches. Hidden tabs are
  * held at STARTED and the shown one resumes, so each tab's reload-on-resume
  * runs on every return to it.
+ *
+ * Once the first tab has content the others are built, laid out and left
+ * invisible, one per idle pass of the main thread, so their data, rows and
+ * cover bitmaps exist before a first visit. Built on the tap, the Library's
+ * first visit allocated its cover bitmaps while the render thread waited,
+ * one to three long frames.
  */
 class MainFragment : InkFragment() {
 
     private lateinit var bar: BottomNavigationView
     private var selected = MainTab.Tonight
+    private var prebuilding = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,6 +113,45 @@ class MainFragment : InkFragment() {
         // After a restore or a return from the back stack the child manager
         // already holds the tabs, shown and hidden as they were.
         if (childFragmentManager.findFragmentByTag(selected.name) == null) show(selected)
+        // Tonight calls prebuildTabs() once its content is up; any other
+        // first tab has no such moment to wait for.
+        if (selected != MainTab.Tonight) prebuildTabs()
+    }
+
+    /** Builds the tabs not yet visited, hidden, while the main thread idles. */
+    fun prebuildTabs() {
+        if (prebuilding) return
+        prebuilding = true
+        Looper.myQueue().addIdleHandler(object : MessageQueue.IdleHandler {
+            override fun queueIdle(): Boolean {
+                // Gone or saving state: stop; a new view registers afresh.
+                if (!isAdded || view == null || childFragmentManager.isStateSaved) {
+                    prebuilding = false
+                    return false
+                }
+                val fragments = childFragmentManager
+                val next = MainTab.entries.firstOrNull { fragments.findFragmentByTag(it.name) == null }
+                if (next == null) return false
+                val fragment = next.create()
+                fragments.beginTransaction()
+                    .setReorderingAllowed(true)
+                    .add(R.id.main_tab_content, fragment, next.name)
+                    .hide(fragment)
+                    .setMaxLifecycle(fragment, Lifecycle.State.STARTED)
+                    .commitNow()
+                // hide() leaves the view GONE, which skips layout, so a list
+                // would bind no rows and decode no covers until the tap.
+                // INVISIBLE lays it out undrawn; show() and hide() take over
+                // from the first visit.
+                fragment.view?.visibility = View.INVISIBLE
+                return true
+            }
+        })
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        prebuilding = false
     }
 
     private fun show(tab: MainTab) {

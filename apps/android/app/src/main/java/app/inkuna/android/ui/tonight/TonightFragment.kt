@@ -19,6 +19,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.inkuna.android.R
 import app.inkuna.android.model.PlaceholderLibrary
 import app.inkuna.android.ui.LaunchPerf
+import app.inkuna.android.ui.main.MainFragment
 import app.inkuna.android.ui.nav.Destination
 import app.inkuna.android.ui.nav.InkFragment
 import app.inkuna.android.ui.settings.SettingsSheetFragment
@@ -151,6 +152,7 @@ class TonightFragment : InkFragment() {
             // first frame after the shelf answered, not the first frame.
             view?.post { activity?.reportFullyDrawn() }
             LaunchPerf.contentReady()
+            (parentFragment as? MainFragment)?.prebuildTabs()
         }
     }
 
