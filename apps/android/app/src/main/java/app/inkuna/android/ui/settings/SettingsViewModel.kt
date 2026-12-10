@@ -73,7 +73,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     /** The night switch flips between the canonical day/night pair from
      *  onboarding, exactly like the design's toggle. The commit waits for
      *  the switch's thumb to land (a whole-app theme change mid-animation
-     *  reads as a blink), and lives here rather than in the composable so
+     *  reads as a blink), and lives here rather than in the sheet so
      *  dismissing the sheet inside the delay cannot cancel the write. */
     fun setNightModeDeferred(on: Boolean) {
         nightFlip?.cancel()

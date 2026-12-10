@@ -23,20 +23,15 @@
   (gitignored; CI writes them from `ANDROID_*` secrets). Without them
   `assembleRelease` falls back to debug signing.
 
-## Migration: Compose to Views
+## Benchmarks
 
-The shell is being rewritten from Jetpack Compose to Views to match the iOS
-UIKit shell's performance. Until the last Compose screen is gone:
+The shell moved from Compose to Views to match the iOS UIKit shell (ADR
+amendment 2026-12-10); `benchmark/results/` holds the before and after runs.
 
-- Write no new Compose code. A screen you touch for a feature moves to Views
-  first, or the change waits.
-- A Compose screen may be hosted in a `ComposeView` inside a fragment as a
-  bridge; Views never host Compose the other way round.
-- Each migrated screen must hold the baseline from `benchmark/` (startup,
-  library scroll, reader page turns) or beat it; record the numbers in the
-  commit body.
-- The Compose plugin, BOM and `material-icons-extended` leave the build in
-  the same commit that removes the last `@Composable`.
+- A change to a screen's structure, a list or the reader must hold those
+  numbers (startup, library scroll, tab switch, detail push/pop, reader
+  page turns) or beat them; record the numbers in the commit body.
+- Compose does not come back, not even for one screen.
 
 ## Architecture
 
@@ -44,7 +39,8 @@ UIKit shell's performance. Until the last Compose screen is gone:
   (`app.inkuna.core.Bookshelf`). Never duplicate parsing, DB access, or
   progress math in Kotlin.
 - Package root `app.inkuna.android`; screens under `ui/<feature>/`, each a
-  fragment plus its views; shared widgets in `ui/components/`.
+  fragment plus its views; shared widgets in `ui/widget/`, View helpers in
+  `ui/view/`, the navigator and screen base in `ui/nav/`.
 - State flows down, events flow up. Core calls belong in ViewModels or
   stores, never in fragments or views. Fragments collect `StateFlow`s with
   `repeatOnLifecycle(STARTED)` on `viewLifecycleOwner` and push state into

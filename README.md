@@ -38,7 +38,7 @@ core/           Rust workspace
   crates/inkuna-core/     domain services: library, DB, import, search
   crates/inkuna-ffi/      UniFFI surface -> Swift + Kotlin bindings
 apps/ios/       UIKit shell (min iOS 26, iOS 27 APIs gated)
-apps/android/   Jetpack Compose shell (minSdk 33, targetSdk 37)
+apps/android/   Android Views shell (minSdk 33, targetSdk 37)
 assets/         brand assets (icon sources + Icon Composer layers)
 scripts/        core cross-build, bindings, version bumps, icons, parity diff
 website/        Astro static site for inkuna.app (Cloudflare Pages)

@@ -1,6 +1,5 @@
 package app.inkuna.android.importing
 
-import androidx.compose.runtime.Immutable
 import app.inkuna.core.InkunaException
 import app.inkuna.core.Publication
 import java.util.Locale
@@ -8,11 +7,9 @@ import java.util.Locale
 /**
  * A book the core accepted or already held.
  *
- * The generated [Publication] is a `var`-field data class, which Compose
- * treats as unstable; this is the immutable projection the UI reads, made
- * once at the boundary.
+ * The generated [Publication] is a `var`-field data class; this is the
+ * immutable projection the UI reads, made once at the boundary.
  */
-@Immutable
 data class ImportedBook(
     val id: String,
     val title: String,
@@ -36,7 +33,6 @@ data class ImportedBook(
  * this is an addition the reader is owed a different sentence about than a
  * plain import.
  */
-@Immutable
 data class RestoredBook(
     val book: ImportedBook,
     /**
@@ -80,7 +76,6 @@ enum class ImportFailureKind {
     LibraryError,
 }
 
-@Immutable
 data class ImportFailure(
     val name: String,
     val kind: ImportFailureKind,
@@ -155,7 +150,6 @@ data class ImportFailure(
 }
 
 /** What one import run did, in the order the reader picked the files. */
-@Immutable
 data class ImportReport(
     val added: List<ImportedBook>,
     val duplicates: List<ImportedBook>,
@@ -194,7 +188,6 @@ enum class ImportPhase {
     Reading,
 }
 
-@Immutable
 sealed interface ImportState {
     /** Nothing running and nothing to report. */
     data object Idle : ImportState
@@ -205,7 +198,6 @@ sealed interface ImportState {
      * @param fraction overall progress in `0..1`, or `null` when nothing
      *   is known yet.
      */
-    @Immutable
     data class Running(
         val completed: Int,
         val total: Int,
@@ -214,6 +206,5 @@ sealed interface ImportState {
         val fraction: Float?,
     ) : ImportState
 
-    @Immutable
     data class Finished(val report: ImportReport) : ImportState
 }

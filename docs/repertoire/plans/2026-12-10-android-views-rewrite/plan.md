@@ -45,7 +45,7 @@ XL emulator, before (`results/baseline-compose`) and after
 - [x] 9. Reader: fragment host for the engine, jump/layout state machine,
       chrome, Theme & type and Contents sheets, search panel, key turns,
       accessibility actions.
-- [ ] 10. Remove Compose: plugin, BOM, icons artifact, Compose-only theme
+- [x] 10. Remove Compose: plugin, BOM, icons artifact, Compose-only theme
       code, R8 notes, `gradle.properties` heap note.
 - [ ] 11. After benchmark, docs (ADR amendment, README, CLAUDE.md
       migration section), release APK size.

@@ -8,7 +8,7 @@ import kotlin.math.roundToInt
  * shelf screens.
  *
  * Deliberately not the generated type: UniFFI records expose `var` fields,
- * which Compose treats as unstable and recomposes on every read.
+ * which make poor DiffUtil payloads and invite in-place mutation.
  */
 data class BookRow(
     val id: String,

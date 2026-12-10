@@ -52,7 +52,7 @@ internal object ImportStaging {
     /** 64 KiB: large enough that a 50 MB book is ~800 reads, small enough to stay off the LOB heap. */
     private const val COPY_BUFFER = 64 * 1024
 
-    /** Report copy progress at most this often, so a fast copy can't flood recomposition. */
+    /** Report copy progress at most this often, so a fast copy can't flood the progress UI. */
     private const val PROGRESS_INTERVAL_MS = 60L
 
     /**

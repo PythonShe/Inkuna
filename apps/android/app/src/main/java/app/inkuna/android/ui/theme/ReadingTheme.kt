@@ -2,7 +2,6 @@ package app.inkuna.android.ui.theme
 
 import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
-import androidx.compose.ui.graphics.Color
 import app.inkuna.android.R
 
 /**
@@ -26,9 +25,4 @@ enum class ReadingTheme(
     /** Secondary ink on the reading surface (fg at 55%). */
     @get:ColorInt
     val dimmedArgb: Int get() = withAlpha(foregroundArgb, 0.55f)
-
-    // Compose views of the same colors, for the screens not yet on Views.
-    val background: Color get() = Color(backgroundArgb)
-    val foreground: Color get() = Color(foregroundArgb)
-    val dimmed: Color get() = Color(dimmedArgb)
 }

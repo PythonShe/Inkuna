@@ -3,8 +3,10 @@
 ## Decision
 
 Rust core (UniFFI) + two fully native shells: UIKit on iOS, Jetpack Compose
-on Android. Framework options evaluated: Flutter, React Native,
-fully-native ×2, KMP core + native shells, Rust core + native shells.
+on Android (**the Android UI toolkit is superseded by the 2026-12-10
+amendment below: Android Views**). Framework options evaluated: Flutter,
+React Native, fully-native ×2, KMP core + native shells, Rust core + native
+shells.
 
 Rendering: originally via the Readium native toolkits — **superseded by the
 2026-08-21 amendment below**.
@@ -39,6 +41,24 @@ container), `inkuna-format` (import conversion), `inkuna-engine` (layout),
 reader FFI gains a `ReaderSession` object with a synchronous cache-only
 interaction path. Full design:
 `docs/repertoire/specs/2026-08-21-reader-engine-swap-spec.md`.
+
+## Amendment — 2026-12-10: Android shell on Views
+
+The Android shell moved from Jetpack Compose to Android Views with
+programmatic layout in Kotlin: one `AppCompatActivity`, one fragment per
+screen, Material Components only where the platform idiom calls for one,
+and custom `ViewGroup`s for the design's own pieces. The reader engine's
+pager and page canvas were already Views; only their host, chrome and
+sheets moved.
+
+Why: the iOS UIKit shell is the performance bar, and the Compose shell paid
+for composition on top of the work Views already do: a 93 ms warm start to
+first frame, 12 ms tab-switch tails, an 18 MB library heap, and 29 ms CJK
+page-turn tails where every frame crossed a recomposition. Views give the
+same direct control over measure, layout and draw that UIKit gives the iOS
+shell, and drop the Compose runtime and its icon artifact from the app.
+Before/after numbers from the `apps/android/benchmark` macrobenchmarks:
+`docs/repertoire/plans/2026-12-10-android-views-rewrite/plan.md`.
 
 ## Why not Flutter / React Native
 

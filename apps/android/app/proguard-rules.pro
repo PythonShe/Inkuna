@@ -2,9 +2,7 @@
 #
 # Almost everything here exists because something crosses a reflective
 # boundary R8 cannot see: JNA resolves native symbols and struct layouts by
-# reflection. Shrinking itself is what makes
-# material-icons-extended affordable (see build.gradle.kts) — nothing below
-# should ever grow to cover Compose or the icon set.
+# reflection.
 
 # --- JNA -------------------------------------------------------------------
 # JNA binds native functions by matching Java method names to exported
