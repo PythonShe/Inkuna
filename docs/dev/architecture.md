@@ -57,6 +57,14 @@ first frame, 12 ms tab-switch tails, an 18 MB library heap, and 29 ms CJK
 page-turn tails where every frame crossed a recomposition. Views give the
 same direct control over measure, layout and draw that UIKit gives the iOS
 shell, and drop the Compose runtime and its icon artifact from the app.
+
+Outcome, from interleaved runs on one boot (the plan in
+`docs/repertoire/plans/2026-12-10-android-views-rewrite/` has the table):
+max heap halves on the library and drops a third in the reader, warm start
+reaches first frame in about 30 ms, and frame CPU medians hold or improve
+everywhere. The single-run tails above were partly host noise; controlled,
+Compose's CJK P99 read about 15 ms, which Views matches rather than halves.
+Cold start to first frame is 15-30 ms slower on Views and is open.
 Before/after numbers from the `apps/android/benchmark` macrobenchmarks:
 `docs/repertoire/plans/2026-12-10-android-views-rewrite/plan.md`.
 
